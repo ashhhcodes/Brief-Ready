@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Model & ML caches (keep repo lightweight)
+.cache/
+models/
+huggingface/
+*.safetensors
+*.bin
+*.gguf
+*.pt
+*.pth
+
+# Node / Frontend (reserved for Asrar's app)
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Local eval outputs (do not commit raw client text)
+eval/outputs/
+*.local.json
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
