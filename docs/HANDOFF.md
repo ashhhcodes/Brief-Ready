@@ -1,62 +1,71 @@
 # BriefReady — Live Session Handoff
 
-> Update this file before switching between **Google Antigravity** and **OpenAI Codex**.
-> Never run both tools simultaneously on `d:\Brief-Ready`.
+> Update this file before switching between **Google Antigravity** and **OpenAI Codex** or handing off between teammates.
+> Never run two agent tools simultaneously on the same working tree.
 
 ## Current State
 - **Last tool:** Google Antigravity
 - **Date:** 2026-12-31
-- **Owner:** Ashish Maurya (Backend / ML / Validation / Eval)
-- **Active phase:** Initial repo scaffold + Layer A deterministic rules engine + Layer B lazy ML/RAG wrappers + tests complete and verified
-- **Python verified:** Python `3.11.9` (`C:\Users\Ashish Maurya\AppData\Local\Programs\Python\Python311\python.exe`) — note default `python` on PATH is `3.12.10` without deps installed yet
-- **Git status:** Repository not yet initialized (`git init` not run — user did not request committing yet)
+- **Backend / ML / Eval owner:** **Asrar Mulla** (`backend/`, `eval/`, `data/`, Layer B ML/RAG setup & logic improvements)
+- **Frontend / Docs / Demo owner:** **Ashish Maurya** (frontend/UI integration against `docs/API_CONTRACT.md`, docs, demo, pitch prep)
+- **Active phase:** Clean Layer A checkpoint handed off to Asrar Mulla
+- **Baseline commit:** `5abc932` (`chore: initial BriefReady backend Layer A scaffold and docs`)
+- **Python verified:** Python `3.11.9` in `.venv` (no `sentence-transformers` or `torch` installed)
+- **Lockfile:** `backend/requirements-lock.txt` (24 pinned packages, UTF-8)
 
-## Completed This Session
-- Created collision-free single-source [`AGENTS.md`](../AGENTS.md), [`.codex/README.md`](../.codex/README.md), [`.gitignore`](../.gitignore), [`README.md`](../README.md).
-- Created [`docs/API_CONTRACT.md`](API_CONTRACT.md) (exact `/health`, `/review`, `/check` schemas + Python Unicode code-point ↔ JS UTF-16 conversion helpers + sample payloads).
-- Created [`docs/REPRODUCIBILITY.md`](REPRODUCIBILITY.md) and on-demand playbooks under `docs/team/` (`architect.md`, `rules_engineer.md`, `ml_rag_engineer.md`, `qa_eval_engineer.md`, `scribe_pm.md`).
-- Left `frontend/` untouched with placeholder [`frontend/.gitkeep`](../frontend/.gitkeep).
-- Created `data/templates.json`, `data/question_examples.json` (30 team-written examples, zero eval overlap), `data/eval/README.md`, and `data/eval/eval_spec.json` (15 dev / 5 held-out across 5 categories).
-- Implemented FastAPI app (`backend/app/main.py`, `config.py`, `schemas.py`) with stateless design, CORS for local Vite dev, metadata-only logging middleware, and sanitized 422 handler.
-- Implemented Layer A engine (`clause_splitter.py`, `extractor.py`, `conflicts.py`, `verifier.py`, `brief_builder.py`, `pipeline.py`).
-- Implemented optional lazy Layer B (`matcher.py`, `retriever.py`, `generator.py`) with NumPy RRF, MiniLM margin gating, and Ollama `qwen2.5:1.5b-instruct` 5.0s timeout + strict Pydantic validation + template fallback.
-- Fixed case-sensitivity bug in `OWNER_RE` (`backend/app/engine/extractor.py`) caught by `test_direct_owner_contradiction_detected`.
-- Created 5 pytest modules (`backend/tests/`) and A/B/C harness (`eval/run_eval.py`).
-
-## Verification (Exact Output — 2026-12-31)
-- Command: `C:\Users\Ashish Maurya\AppData\Local\Programs\Python\Python311\python.exe -m pytest backend/tests -v`
-  - Result: **25 passed, 0 failed, 1 warning** (`StarletteDeprecationWarning` on `TestClient` + `httpx`) in `0.79s`.
-- Command: `C:\Users\Ashish Maurya\AppData\Local\Programs\Python\Python311\python.exe eval/run_eval.py --split dev --modes rules_only`
-  - `case_count`: `15` (`held_out` NOT run — kept frozen)
+## Verification at Checkpoint
+- **Tests (`.venv`):** `python -m pytest backend/tests -v` → **25 passed, 0 failed, 2 warnings** (`2.63s`).
+  - Known harmless warnings:
+    1. `DeprecationWarning` from `fastapi/telemetry/_api.py` (`opentelemetry._logs` deprecated in `1.46.0+`).
+    2. `StarletteDeprecationWarning` (`TestClient` + `httpx`; Starlette recommends `httpx2`).
+- **Dev eval baseline (`python eval/run_eval.py --split dev --modes rules_only` — 15 dev cases):**
   - `field_recall`: `1.0`
   - `unsupported_tasks`: `0`
-  - `critical_gaps_in_top3`: `0.8205`
+  - `critical_gaps_in_top3`: `0.8205` (`32/39`)
   - `conflict_recall`: `1.0`
   - `span_validity`: `1.0`
   - `latency_p50_ms`: `0.402`
   - `latency_p95_ms`: `0.792`
   - `fallback_cases`: `0`
 
-## Next Recommended Tasks
-1. Create a local `.venv` (Python 3.11) and run `pip install -r backend/requirements.txt` so `python` on PATH matches pinned versions.
-2. Initialize git (`git init`) and make the initial commit when ready.
-3. Expand/review `data/question_examples.json` and `data/eval/eval_spec.json` (ensure stricter paraphrase phrasing that tests Layer B MiniLM lift over Layer A).
-4. Note: `OWNER_RE` matches `"Owner is actually Vikram now."` cleanly as a conflict; consider refining `kind` if `"actually"` should distinguish `direct_contradiction` vs `tentative_change`.
-5. Install `sentence-transformers` and verify local Ollama `qwen2.5:1.5b-instruct` (`ollama.exe` is already present at `C:\Users\Ashish Maurya\AppData\Local\Programs\Ollama\ollama.exe`) to run A/B/C comparison on `--split dev`, freeze thresholds, then run `--split held_out` once.
-6. Share `docs/API_CONTRACT.md` with Asrar Mulla for frontend integration.
+## Prioritized Backlog for Asrar Mulla
+1. **`backend/app/engine/brief_builder.py`:** Fix ranking policy — currently sorts strictly by `(tier, FIELD_PRIORITY[field_id])`, which lets unclear low-priority fields (`design_style=11`, `integrations=10`, `goal=7`) outrank missing core fields (`owner=2`, `pages=3`) on `dev-vague-01..03` and `dev-cond-03`.
+2. **`backend/app/engine/extractor.py`:** De-overfit paraphrase/dev-phrased regexes (`OWNER_RE`, `VAGUE_TIMELINE_RE`, `GOAL_VAGUE_RE`, `DESIGN_STYLE_VAGUE_RE`, `CONTENT_ASSETS_RE`, `AUDIENCE_RE`, `INTEGRATION_RE`) so Layer A vs Layer B eval lift is real.
+3. **`backend/app/ml/matcher.py`:** Handle or warn on inputs exceeding MiniLM's 256-wordpiece `max_seq_length` instead of silently truncating trailing tokens.
+4. **`backend/app/ml/generator.py` & `eval/run_eval.py`:** Add Ollama cold-start warmup outside timed latency arrays, switch to a persistent `httpx.Client`, and separate cold vs. warm p50/p95 timing under the `5.0s` timeout.
+5. **Model pinning & A/B/C eval:** Pin `all-MiniLM-L6-v2` (HF commit SHA) and `qwen2.5:1.5b-instruct` (Ollama digest) in `docs/REPRODUCIBILITY.md`, benchmark `rules_only` / `rules_ml` / `full` on `--split dev`, freeze thresholds, then run `--split held_out` once.
 
-## Open Blockers / Decisions
-- `sentence-transformers` is not currently installed in Python 3.11 (Layer B cleanly falls back offline).
-- Record exact Hugging Face snapshot SHA for `all-MiniLM-L6-v2` and Ollama digest for `qwen2.5:1.5b-instruct` in `docs/REPRODUCIBILITY.md` once pulled/tested.
-- Keep `frontend/` untouched until Asrar pushes the React + TypeScript + Vite app.
+## Hard Rules for Next Phase
+- **Keep `held_out` frozen** — do NOT read, tune against, or evaluate `--split held_out` until thresholds are locked on `dev`.
+- **Keep `docs/API_CONTRACT.md` as the source of truth** between backend and frontend; explicitly flag any breaking schema changes before changing response shapes.
+- Keep all client text stateless and unlogged; never persist messages or raw request bodies.
+- Keep `frontend/` untouched during backend-only work.
 
-## Files Created / Touched
+## Quick-Start (Fresh Machine)
+```powershell
+git clone <repo-url>
+cd Brief-Ready
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r backend/requirements-lock.txt
+python -m pytest backend/tests -v
+python eval/run_eval.py --split dev --modes rules_only
+```
+*(Optional: start the API locally with `uvicorn backend.app.main:app --reload --port 8000`.)*
+
+## Open Blockers / Notes
+- `sentence-transformers` is intentionally not installed in the checkpoint `.venv` (`rules_only` runs 100% offline).
+- `ollama` executable must be installed and running locally with `qwen2.5:1.5b-instruct` pulled when benchmarking `full` mode.
+- Exact model snapshot SHA and Ollama digest are still placeholders in `docs/REPRODUCIBILITY.md` until Step 5 above.
+- Keep `frontend/` clean until frontend integration begins.
+
+## Files Created / Touched at Baseline (`5abc932`)
 - `AGENTS.md`, `.gitignore`, `README.md`, `.codex/README.md`
 - `docs/API_CONTRACT.md`, `docs/HANDOFF.md`, `docs/PROGRESS.md`, `docs/REPRODUCIBILITY.md`
 - `docs/team/architect.md`, `docs/team/rules_engineer.md`, `docs/team/ml_rag_engineer.md`, `docs/team/qa_eval_engineer.md`, `docs/team/scribe_pm.md`
 - `frontend/.gitkeep`
 - `data/templates.json`, `data/question_examples.json`, `data/eval/README.md`, `data/eval/eval_spec.json`
-- `backend/requirements.txt`, `backend/app/__init__.py`, `backend/app/main.py`, `backend/app/config.py`, `backend/app/schemas.py`
+- `backend/requirements.txt`, `backend/requirements-lock.txt`, `backend/app/__init__.py`, `backend/app/main.py`, `backend/app/config.py`, `backend/app/schemas.py`
 - `backend/app/engine/__init__.py`, `clause_splitter.py`, `extractor.py`, `conflicts.py`, `verifier.py`, `brief_builder.py`, `pipeline.py`
 - `backend/app/ml/__init__.py`, `matcher.py`, `retriever.py`, `generator.py`
 - `backend/tests/test_api.py`, `test_spans_and_unicode.py`, `test_conflicts_and_revisions.py`, `test_check_scope_guard.py`, `test_ml_fallback.py`

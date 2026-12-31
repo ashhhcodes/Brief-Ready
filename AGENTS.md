@@ -5,10 +5,10 @@
 
 ## 1. Project & Ownership
 - **Product:** BriefReady turns one English-language client website request (plus replies R1, R2, R3...) into an editable, evidence-backed draft brief, deliverables checklist, and prioritised client questions (max 5, conflicts first, deduplicated).
-- **Team Winner:**
-  - **Ashish Maurya** — Backend, ML/RAG, Validation, Eval (`backend/`, `eval/`, `data/`, `docs/API_CONTRACT.md`).
-  - **Asrar Mulla** — Product, UI, Frontend (`frontend/` — React + TypeScript + Vite).
-- **Scope boundary:** Never build, scaffold, or overwrite `frontend/`. Only keep `frontend/.gitkeep` as a placeholder note unless explicitly instructed by Asrar/user.
+- **Team Winner (updated at Layer A checkpoint handoff):**
+  - **Asrar Mulla** — Backend, Layer B ML/RAG, Validation, Eval (`backend/`, `eval/`, `data/`).
+  - **Ashish Maurya** — Frontend/UI integration against `docs/API_CONTRACT.md`, docs, demo, and pitch prep (`frontend/` — React + TypeScript + Vite).
+- **Scope boundary:** Never build, scaffold, or overwrite `frontend/` during backend work. Keep `docs/API_CONTRACT.md` as the shared contract and flag any breaking schema changes before changing response shapes.
 
 ## 2. Hard Product Invariants (Never Violate)
 1. **No invented commitments:** Never invent tasks, dates, owners, or scope. Never silently turn assumptions into tasks. Only the human reviewer approves a commitment.
@@ -47,7 +47,7 @@
 - **Before switching Antigravity ↔ Codex:**
   1. Run tests and record exact pass/fail counts (never fabricate numbers).
   2. Update `docs/HANDOFF.md` (status, next task, blockers, touched files).
-  3. Update `docs/PROGRESS.md` for meaningful milestones so Asrar Mulla stays synced.
+  3. Update `docs/PROGRESS.md` for meaningful milestones so Ashish Maurya stays synced on API/frontend impact.
 - **Deep role playbooks (load on demand, do not duplicate here):**
   - `docs/team/architect.md` — boundaries, contracts, revision graph, privacy
   - `docs/team/rules_engineer.md` — splitting, negation, spans, emoji safety, conflicts

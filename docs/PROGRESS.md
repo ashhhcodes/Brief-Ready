@@ -1,6 +1,14 @@
-# BriefReady — Progress Log (Asrar Sync & Round 2 Evidence)
+# BriefReady — Progress Log (Team Sync & Round 2 Evidence)
 
 > Format: short, dated, factual milestones with exact verification results. Never record unverified or fabricated metrics.
+
+## 2026-12-31 — Layer A Checkpoint & Backend Handoff to Asrar Mulla
+- **Ownership swap:**
+  - **Asrar Mulla** now owns `backend/`, `eval/`, `data/`, Layer B ML/RAG setup, and backend logic improvements.
+  - **Ashish Maurya** now owns frontend/UI integration against [`docs/API_CONTRACT.md`](API_CONTRACT.md), docs, demo, and pitch prep.
+- **Reproducibility:** Added UTF-8 [`backend/requirements-lock.txt`](../backend/requirements-lock.txt) (24 packages, Python `3.11.9`) and recorded key pinned versions in [`docs/REPRODUCIBILITY.md`](REPRODUCIBILITY.md).
+- **Handoff readiness:** Updated [`AGENTS.md`](../AGENTS.md), [`README.md`](../README.md), [`docs/HANDOFF.md`](HANDOFF.md), [`docs/API_CONTRACT.md`](API_CONTRACT.md), and `docs/team/` playbooks with fresh-machine quick-start commands, exact prioritized backlog (ranking policy, regex de-overfitting, MiniLM 256-wordpiece guard, Ollama warmup/persistent client, model pinning), and `held_out` freeze rules.
+- **Portability:** Removed hardcoded local Windows paths from `docs/HANDOFF.md`. Zero Python logic files modified; `frontend/` untouched; `held_out` untouched.
 
 ## 2026-12-31 — Initial Backend & Architecture Scaffold Verified (Ashish Maurya)
 - **Status:** Complete (Layer A deterministic backend + optional Layer B ML/RAG wrappers + pytest suite passing).
@@ -23,4 +31,16 @@
     - `field_recall`: `1.0`, `unsupported_tasks`: `0`, `critical_gaps_in_top3`: `0.8205`, `conflict_recall`: `1.0`, `span_validity`: `1.0`, `latency_p50_ms`: `0.402`, `latency_p95_ms`: `0.792`, `fallback_cases`: `0`.
 - **Known limits / next step:**
   - `rules_ml` and `full` live-model benchmarks pending `sentence-transformers` install and Ollama `qwen2.5:1.5b-instruct` digest pinning.
-  - Default `python` on PATH is `3.12.10` without dependencies; set up a Python 3.11 `.venv` locally with `pip install -r backend/requirements.txt`.
+  - Default `python` on PATH is `3.12.10` without dependencies; Python 3.11 `.venv` is now configured below.
+
+## 2026-12-31 — Environment, Git Baseline & Dev Diagnostics (Ashish Maurya)
+- **Git baseline:** `5abc932` (`chore: initial BriefReady backend Layer A scaffold and docs`) — 40 files tracked (`backend/`, `docs/`, `data/`, `eval/`, `frontend/.gitkeep`); `.venv/`, `__pycache__/`, `.pytest_cache/`, model caches, and `eval/outputs/` / `*.log` verified ignored.
+- **Environment:** Python `3.11.9` `.venv` created and `backend/requirements.txt` installed (no `sentence-transformers` / `torch`). `.\.venv\Scripts\python.exe -m pytest backend/tests -v`: **25 passed, 0 failed, 2 warnings** (`2.63s`).
+- **`critical_gaps_in_top3` diagnostic (`--split dev` only; `held_out` untouched):**
+  - Score: `32/39` (`0.8205`). All 7 misses occur in 4 cases (`dev-vague-01`, `dev-vague-02`, `dev-vague-03`, `dev-cond-03`).
+  - Root cause: `brief_builder.py` sorts strictly by `(tier, FIELD_PRIORITY)` where `unclear (tier=1)` always beats `missing (tier=2)`. Low-criticality `unclear` fields (`design_style` fp=11, `integrations` fp=10, `goal` fp=7) displace missing core fields (`owner` fp=2, `pages` fp=3).
+  - Overfitting check: flagged specific `dev`-aligned regex terms in `extractor.py` (`OWNER_RE`, `VAGUE_TIMELINE_RE`, `GOAL_VAGUE_RE`, `DESIGN_STYLE_VAGUE_RE`, `CONTENT_ASSETS_RE`, `AUDIENCE_RE`) that currently let `rules_only` absorb paraphrase cases before Layer B is benchmarked.
+- **Layer B readiness audit (read-only, no code edits yet):**
+  - `matcher.py`: does **not** check/warn on inputs exceeding 256 word pieces (MiniLM default truncation silently drops trailing tokens).
+  - `generator.py` / `eval/run_eval.py`: does **not** separate Ollama cold-start warmup from steady-state p50/p95 timing under the `5.0s` timeout.
+

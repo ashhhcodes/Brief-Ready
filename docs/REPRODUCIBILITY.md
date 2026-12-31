@@ -1,10 +1,23 @@
 # BriefReady — Reproducibility & Governance Notes
 
 ## 1. Runtime & Core Dependencies
-- **Python:** `3.11+` (workspace inspected: Python `3.12.10` and `3.11` installed on Windows).
-- **Dependency pins:** See [`backend/requirements.txt`](../backend/requirements.txt).
-  - `fastapi`, `uvicorn[standard]`, `pydantic` (v2), `numpy`, `httpx`, `pytest` (core — zero external ML/LLM needed).
-  - Optional ML (`backend/requirements-ml.txt`): `sentence-transformers` (commented/optional note so core install stays fast and offline-safe).
+- **Python:** `3.11.9` verified in `.venv` (`3.11+` supported).
+- **Dependency pins:**
+  - Direct core dependencies: [`backend/requirements.txt`](../backend/requirements.txt).
+  - Full verified lockfile (**24 packages**, UTF-8): [`backend/requirements-lock.txt`](../backend/requirements-lock.txt).
+  - Key pinned versions from `.venv`:
+    - `fastapi==0.163.0`
+    - `starlette==1.11.2`
+    - `uvicorn==0.54.0`
+    - `pydantic==2.13.4`
+    - `pydantic_core==2.46.4`
+    - `httpx==0.28.1`
+    - `httpcore==1.0.9`
+    - `anyio==4.17.0`
+    - `numpy==2.4.6`
+    - `pytest==9.1.1`
+    - `opentelemetry-api==1.46.2`
+  - Optional ML (install separately when enabling `rules_ml` / `full`): `sentence-transformers>=3.0.0` (not installed in the Layer A checkpoint `.venv`).
 
 ## 2. Local Models & Licenses
 | Component | Model / Artifact | Revision / Tag | License | Notes |

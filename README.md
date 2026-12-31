@@ -2,9 +2,9 @@
 
 BriefReady turns one English-language client website request—plus subsequent client replies (R1, R2, R3...)—into an editable, evidence-backed draft brief, deliverables checklist, and prioritised client questions (max 5, conflicts first, deduplicated).
 
-**Team Winner:**
-- **Ashish Maurya** — Backend, ML/RAG, Validation, Eval (`backend/`, `eval/`, `data/`, `docs/API_CONTRACT.md`)
-- **Asrar Mulla** — Product, UI, Frontend (`frontend/` — reserved placeholder)
+**Team Winner (updated at Layer A checkpoint handoff):**
+- **Asrar Mulla** — Backend, Layer B ML/RAG, Validation, Eval (`backend/`, `eval/`, `data/`)
+- **Ashish Maurya** — Frontend/UI integration against `docs/API_CONTRACT.md`, docs, demo, and pitch prep (`frontend/` — reserved placeholder)
 
 ## Repository Layout
 
@@ -15,10 +15,10 @@ Brief-Ready/
 ├── docs/
 │   ├── API_CONTRACT.md        # /health, /review, /check schemas & offset contract
 │   ├── HANDOFF.md             # Live session state for tool switching
-│   ├── PROGRESS.md            # Teammate progress log for Asrar & Round 2
+│   ├── PROGRESS.md            # Teammate progress log for Ashish & Round 2
 │   ├── REPRODUCIBILITY.md     # Versions, model revisions, licenses, fixture split
 │   └── team/                  # On-demand role playbooks
-├── frontend/                  # Reserved for Asrar's React + TS + Vite app
+├── frontend/                  # Reserved for React + TS + Vite app (Ashish integration)
 ├── data/
 │   ├── templates.json         # Fixed fallback questions per field ID
 │   ├── question_examples.json # Team-written retrieval corpus (no eval overlap)
@@ -43,8 +43,8 @@ Brief-Ready/
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 
-# 2. Install core backend dependencies (works offline without ML/Ollama)
-pip install -r backend/requirements.txt
+# 2. Install locked core backend dependencies (works offline without ML/Ollama)
+pip install -r backend/requirements-lock.txt
 
 # 3. (Optional) Install ML dependencies for rules_ml / full modes
 #    pip install sentence-transformers torch
@@ -52,7 +52,10 @@ pip install -r backend/requirements.txt
 # 4. Run the test suite
 python -m pytest backend/tests -v
 
-# 5. Start the API server
+# 5. Run dev evaluation baseline (keep held_out frozen until thresholds are locked)
+python eval/run_eval.py --split dev --modes rules_only
+
+# 6. Start the API server
 uvicorn backend.app.main:app --reload --port 8000
 ```
 

@@ -1,6 +1,6 @@
 # BriefReady API Contract (v1)
 
-Owner: **Ashish Maurya** (backend) · Consumer: **Asrar Mulla** (React + TypeScript + Vite frontend)
+Owner: **Asrar Mulla** (backend) · Consumer: **Ashish Maurya** (React + TypeScript + Vite frontend integration)
 
 All endpoints are stateless: the server **never** stores client messages or logs raw request bodies.
 

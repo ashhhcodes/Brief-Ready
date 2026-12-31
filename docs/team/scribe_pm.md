@@ -2,7 +2,7 @@
 
 Load on demand when updating `docs/PROGRESS.md`, `docs/HANDOFF.md`, or preparing Round 2 judging materials.
 
-## Teammate Sync Template (for Asrar Mulla)
+## Teammate Sync Template (for Ashish Maurya / Teammate)
 Include only factual, verified information:
 1. **What changed** (endpoints, schemas, or behavior affecting `frontend/`).
 2. **Contract impact** (any new fields, enum values, or error codes — update `docs/API_CONTRACT.md` first).

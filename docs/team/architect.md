@@ -3,7 +3,7 @@
 Load on demand when changing API contracts, module boundaries, revision logic, or privacy controls.
 
 ## System Boundaries
-- **Frontend (`frontend/`):** Owned by Asrar Mulla. Keeps client messages in tab memory only. Calls stateless backend APIs. Discards responses with `response.revision < currentRevision`.
+- **Frontend (`frontend/`):** Owned by Ashish Maurya (integration against `docs/API_CONTRACT.md`). Keeps client messages in tab memory only. Calls stateless backend APIs. Discards responses with `response.revision < currentRevision`.
 - **Layer A (`backend/app/engine/`):** Deterministic, zero-network, zero-ML core. Must always succeed offline in a few milliseconds.
 - **Layer B (`backend/app/ml/`):** Optional, lazy-loaded enhancers (`matcher.py`, `retriever.py`, `generator.py`). Any import error, missing weights, Ollama disconnect, timeout (`>5.0s`), or schema rejection falls back cleanly to Layer A + `data/templates.json`.
 
