@@ -3,7 +3,15 @@
 > Update this file before switching between **Google Antigravity** and **OpenAI Codex** or handing off between teammates.
 > Never run two agent tools simultaneously on the same working tree.
 
-## Current State
+## 1 January 2027 | Backend release candidate
+
+- Codex updated backend/app/engine, backend/app/ml, the launcher, tests and evaluation tools. See [setup and limitations](BACKEND_RELEASE.md). The HTTP contract, UI, original evaluation fixtures and question library are unchanged. See the [README](../README.md) and [research review](RESEARCH.md). Deployment remains separate.
+- Core and ML environments each passed 121 tests with two dependency deprecation warnings. Live HTTP tests passed in both profiles. Synthetic checks passed 36/36 scope variants, 100 supported edits and 100 changed controls. The optional approval preview is Python-only.
+- All three modes recovered 35/35 labelled fields and 38/39 critical gaps in the first three questions on 15 dev briefs. Conflict recall and exact span validity were 100%. No fixture-defined unsupported tasks. No fresh held-out run. Development cases informed rule changes including readership and decision authority.
+- Warm CPU full mode produced one generated question per case. Two secondary calls timed out before adding a 50% timing margin. The rerun had zero reported fallbacks, median 2.59 s and p95 3.58 s. Other questions retained templates by design. No unmatched ML field candidates appeared in this dev set. Independent semantic retrieval probes are in eval/results/release. These checks do not establish human-rated quality.
+- Before the demo, confirm frontend revision handling, Unicode highlighting and human approval. Use the full live check on the target laptop. The lightweight profile works without model weights.
+
+## Previous checkpoint
 - **Last tool:** Google Antigravity
 - **Date:** 2026-12-31
 - **Backend / ML / Eval owner:** **Asrar Mulla** (`backend/`, `eval/`, `data/`, Layer B ML/RAG setup & logic improvements)
