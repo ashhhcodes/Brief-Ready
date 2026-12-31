@@ -6,7 +6,13 @@ import json
 from functools import lru_cache
 from typing import Dict, List, Tuple
 
-from ..config import CANONICAL_FIELDS, FIELD_LABELS, FIELD_PRIORITY, MAX_QUESTIONS, TEMPLATES_PATH
+from ..config import (
+    CANONICAL_FIELDS,
+    FIELD_LABELS,
+    FIELD_PRIORITY,
+    MAX_QUESTIONS,
+    TEMPLATES_PATH,
+)
 from ..schemas import (
     ChecklistItem,
     ConflictRecord,
@@ -17,7 +23,20 @@ from ..schemas import (
     QuestionItem,
     QuestionReason,
 )
+from .decisions import contact_question
 
+TASK_TEMPLATES = {
+    "pages": "Review and structure pages: {val}",
+    "features": "Scope confirmed feature: {val}",
+    "launch_date": "Plan launch milestone: {val}",
+    "owner": "Confirm review workflow with owner: {val}",
+    "budget": "Align scope estimate to budget: {val}",
+    "goal": "Align brief around confirmed goal: {val}",
+    "audience": "Tailor copy direction for audience: {val}",
+    "design_style": "Apply confirmed brand references: {val}",
+    "content_assets": "Track confirmed copy/media assets: {val}",
+    "integrations": "Plan confirmed integration: {val}",
+}
 
 @lru_cache(maxsize=1)
 def load_templates() -> Dict:
@@ -73,6 +92,8 @@ def build_brief_and_questions(
     for cf in conflicts:
         if cf.resolution_status == "open":
             open_conflict_by_field.setdefault(cf.field_id, []).append(cf)
+            if cf.kind == "scope_reversal" and cf.field_id == "exclusions":
+                open_conflict_by_field.setdefault("features", []).append(cf)
 
     # 1. Draft brief (confirmed/excluded show value; missing/unclear/conflicted show "To be confirmed")
     draft_brief: List[DraftBriefItem] = []
@@ -146,19 +167,6 @@ def build_brief_and_questions(
     checklist: List[ChecklistItem] = []
     dependencies: List[DependencyLink] = []
 
-    task_templates = {
-        "pages": "Review and structure pages: {val}",
-        "features": "Scope confirmed feature: {val}",
-        "launch_date": "Plan launch milestone: {val}",
-        "owner": "Confirm review workflow with owner: {val}",
-        "budget": "Align scope estimate to budget: {val}",
-        "goal": "Align brief around confirmed goal: {val}",
-        "audience": "Tailor copy direction for audience: {val}",
-        "design_style": "Apply confirmed brand references: {val}",
-        "content_assets": "Track confirmed copy/media assets: {val}",
-        "integrations": "Plan confirmed integration: {val}",
-    }
-
     for field_id in CANONICAL_FIELDS:
         if field_id == "exclusions":
             continue
@@ -169,13 +177,15 @@ def build_brief_and_questions(
         field_conflicts = open_conflict_by_field.get(field_id, [])
         task_id = f"task-{field_id.replace('_', '-')}"
         status = "suspended" if field_conflicts else "proposed"
-        ev_ids = [primary.id]
+        ev_ids = [r.id for r in recs]
         for cf in field_conflicts:
+            if cf.existing_evidence_id not in ev_ids:
+                ev_ids.append(cf.existing_evidence_id)
             if cf.incoming_evidence_id not in ev_ids:
                 ev_ids.append(cf.incoming_evidence_id)
 
-        val = primary.value or primary.quote or ""
-        title = task_templates.get(field_id, "Review confirmed {val}").format(val=val)
+        val = "; ".join(dict.fromkeys(r.value or r.quote or "" for r in recs))
+        title = TASK_TEMPLATES.get(field_id, "Review confirmed {val}").format(val=val)
         checklist.append(
             ChecklistItem(
                 id=task_id,
@@ -250,14 +260,33 @@ def build_brief_and_questions(
         recs = by_field.get(field_id, [])
         confirmed = [r for r in recs if r.status == "confirmed"]
         unclear = [r for r in recs if r.status == "unclear"]
-        if unclear and not confirmed:
+        # One confirmed action cannot settle a different tentative action.
+        if field_id == "features" and confirmed:
+            settled = {
+                v.strip().casefold() for r in confirmed
+                for v in (r.value or "").split(",")
+            }
+            unclear = [
+                r for r in unclear if any(
+                    v.strip().casefold() not in settled for v in (r.value or "").split(",")
+                )
+            ]
+        if unclear and (not confirmed or field_id == "features"):
+            question_text = get_template_question(field_id, "unclear")
+            if field_id == "features":
+                pending = list(dict.fromkeys(
+                    v.strip() for r in unclear for v in (r.value or "").split(",")
+                    if v.strip() and (not confirmed or v.strip().casefold() not in settled)
+                ))
+                if pending and len(", ".join(pending)) < 140:
+                    question_text = f"Should we include {', '.join(pending)} at launch or leave it out?"
             key = (field_id, "unclear")
             open_decisions.append(
                 OpenDecision(
                     id=next_dec_id(),
                     field_id=field_id,
                     reason="unclear",
-                    summary=f"{FIELD_LABELS.get(field_id, field_id)} is tentative, conditional, or vague.",
+                    summary=question_text,
                     related_evidence_ids=[r.id for r in unclear],
                 )
             )
@@ -272,7 +301,7 @@ def build_brief_and_questions(
                             field_id=field_id,
                             priority=1,
                             reason="unclear",
-                            question=get_template_question(field_id, "unclear"),
+                            question=question_text,
                             example_ids=[],
                             origin="template",
                         ),
@@ -313,7 +342,36 @@ def build_brief_and_questions(
                     )
                 )
 
-    candidate_questions.sort(key=lambda item: (item[0], item[1]))
+    contact = contact_question(evidence)
+    if contact and "features" not in open_conflict_by_field:
+        # Reuse the existing features slot. Never promote a Contact page to a form.
+        candidate_questions = [entry for entry in candidate_questions if (entry[2].field_id, entry[2].reason) != ("features", "missing")]
+        open_decisions = [d for d in open_decisions if (d.field_id, d.reason) != ("features", "missing")]
+        related = [r.id for r in evidence if r.field_id in ("pages", "features") and r.quote]
+        open_decisions.append(OpenDecision(
+            id=next_dec_id(), field_id="features", reason="missing",
+            summary=contact, related_evidence_ids=related,
+        ))
+        candidate_questions.append((2, 0, QuestionItem(
+            id="q-tmp", field_id="features", priority=1, reason="missing",
+            question=contact, example_ids=[], origin="template",
+        )))
+
+    # Resolve conflicts first, then active uncertainty about concrete scope.
+    # A vague visual preference should never displace a missing launch decision.
+    def priority(item: Tuple[int, int, QuestionItem]) -> Tuple[int, int]:
+        _, rank, question = item
+        if question.reason == "conflict":
+            return 0, rank
+        if contact and question.question == contact:
+            return 1, 0
+        if question.reason == "unclear" and question.field_id in {
+            "launch_date", "owner", "pages", "features", "exclusions"
+        }:
+            return 1, rank
+        return 2, rank
+
+    candidate_questions.sort(key=priority)
     questions: List[QuestionItem] = []
     for idx, (_, _, q_item) in enumerate(candidate_questions[:MAX_QUESTIONS], start=1):
         questions.append(

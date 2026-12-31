@@ -6,9 +6,10 @@ import re
 from typing import Dict, List, Set
 
 from ..schemas import ConflictRecord, EvidenceRecord
+from .decisions import EMAIL_ONLY, calendar_date
 from .extractor import is_tentative_change
 
-SINGLE_VALUE_FIELDS = {"launch_date", "owner", "budget"}
+SINGLE_VALUE_FIELDS = ("launch_date", "owner", "budget")
 
 
 def _normalize_value(value: str | None) -> str:
@@ -20,7 +21,12 @@ def _normalize_value(value: str | None) -> str:
 def _extract_feature_tokens(value: str | None) -> Set[str]:
     if not value:
         return set()
-    return {tok.strip().lower() for tok in re.split(r"[,;/]+", value) if tok.strip()}
+    aliases = {
+        "online checkout": "checkout", "user account": "user accounts",
+        "login": "logins", "live chat widget": "live chat", "payment": "payments",
+    }
+    tokens = {_normalize_value(t) for t in re.split(r"[,;/]+", value) if t.strip()}
+    return {aliases.get(tok, tok) for tok in tokens}
 
 
 def detect_conflicts(evidence: List[EvidenceRecord]) -> List[ConflictRecord]:
@@ -60,6 +66,9 @@ def detect_conflicts(evidence: List[EvidenceRecord]) -> List[ConflictRecord]:
             if incoming.id == anchor.id:
                 continue
             incoming_val = _normalize_value(incoming.value)
+            if (field_id == "launch_date" and calendar_date(anchor_val)
+                    and calendar_date(anchor_val) == calendar_date(incoming_val)):
+                continue
             if not incoming_val or incoming_val == anchor_val:
                 continue
             # Ensure chronological / later comparison
@@ -106,7 +115,7 @@ def detect_conflicts(evidence: List[EvidenceRecord]) -> List[ConflictRecord]:
             )
 
     # 2. Scope reversals (excluded item later added as feature, or confirmed feature later excluded)
-    exclusions = by_field.get("exclusions", [])
+    exclusions = [r for r in by_field.get("exclusions", []) if r.status == "excluded"]
     features = by_field.get("features", [])
     for excl in exclusions:
         excl_tokens = _extract_feature_tokens(excl.value)
@@ -148,4 +157,17 @@ def detect_conflicts(evidence: List[EvidenceRecord]) -> List[ConflictRecord]:
                 )
             )
 
+    # Email-only and a contact form are mutually exclusive even without "no".
+    email = next((r for r in features if r.status == "confirmed" and EMAIL_ONLY.search(r.value or "")), None)
+    form = next((r for r in features if "contact form" in (r.value or "").lower()), None)
+    if email and form:
+        a, b = sorted((email, form), key=lambda r: r.source_index)
+        conflicts.append(ConflictRecord(
+            id=next_id(), field_id="features", kind="scope_reversal",
+            summary="Email only and a contact form disagree. Confirm the contact method.",
+            existing_evidence_id=a.id, incoming_evidence_id=b.id,
+            existing_quote=a.quote, incoming_quote=b.quote,
+            existing_span=a.span, incoming_span=b.span,
+            existing_source_index=a.source_index, incoming_source_index=b.source_index,
+        ))
     return conflicts

@@ -14,15 +14,16 @@ Hard invariants:
 from __future__ import annotations
 
 import re
-from typing import Dict, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
 from ..config import CANONICAL_FIELDS
 from ..schemas import EvidenceRecord, QualifierType, Span
 from .clause_splitter import Clause, split_clauses
+from .decisions import EMAIL_ONLY, FORM_FIELDS, FORM_RECIPIENT, calendar_date
 
 # Negation / exclusion cues
 NEGATION_RE = re.compile(
-    r"\b(?:no|not|without|don'?t|do\s+not|won'?t|will\s+not|never|exclude|excluded|skip|avoid|drop|omit)\b",
+    r"\b(?:no|not|without|don['’]?t|do\s+not|won['’]?t|will\s+not|never|exclude|excluded|skip|avoid|drop|omit)\b",
     re.IGNORECASE,
 )
 
@@ -32,7 +33,7 @@ CONDITION_RE = re.compile(
     re.IGNORECASE,
 )
 UNCERTAINTY_RE = re.compile(
-    r"\b(?:maybe|might|possibly|perhaps|could|tentative|tentatively|around|roughly|tbd|not\s+sure|unclear|possibly)\b",
+    r"\b(?:maybe|might|possibly|perhaps|could|tentative|tentatively|potentially|optional|unconfirmed|around|roughly|tbd|not\s+sure|unclear|possibly)\b",
     re.IGNORECASE,
 )
 TENTATIVE_CHANGE_RE = re.compile(
@@ -49,7 +50,7 @@ INLINE_EXCLUSION_RE = re.compile(
 # Pages extraction
 PAGES_LABEL_RE = re.compile(r"\bpages?\s*:\s*([^.;!?]+)", re.IGNORECASE)
 PAGES_LIST_RE = re.compile(
-    r"\b(?:with|need|include|just|want)\s+((?:[A-Z][a-zA-Z]+(?:\s*,\s*(?:and\s+)?|\s+and\s+))+[A-Z][a-zA-Z]+)(?:\s+pages?)?\b"
+    r"\b(?i:with|need|include|just|want|build|create)\s+((?:[A-Z][a-zA-Z]+(?:\s*,\s*(?:and\s+)?|\s+and\s+))+[A-Z][a-zA-Z]+)(?:\s+pages?)?\b"
 )
 # Also capture leading capitalized list before "pages"
 PAGES_BEFORE_WORD_RE = re.compile(
@@ -72,19 +73,42 @@ FULL_DATE_RE = re.compile(
     re.IGNORECASE,
 )
 VAGUE_TIMELINE_RE = re.compile(
-    r"\b(?:as\s+soon\s+as\s+(?:possible|reasonable)|soonish|sometime\s+soon|whenever|no\s+rush|tbd)\b",
+    r"\b(?:asap|as\s+soon\s+as\s+\w+|soon(?:ish)?|whenever|no\s+rush|"
+    r"urgent(?:ly)?|quickly|(?:deadline|launch|date)\s*(?:is|:)?\s*tbd)\b",
     re.IGNORECASE,
 )
 
 # Owner extraction (case-insensitive keywords, capitalized proper-name capture)
 OWNER_RE = re.compile(
-    r"\b(?:(?i:owner)(?:\s+(?i:for)\s+\w+)?\s+(?i:is)(?:\s+(?i:actually))?\s+([A-Z][a-z]+)|"
-    r"([A-Z][a-z]+)\s+(?:(?i:calls?)\s+(?i:the)\s+(?i:final)\s+(?i:shots)|(?i:signs?)\s+(?i:off)|(?i:is)\s+(?i:the)\s+(?i:owner)|(?i:owns?)\s+(?i:approvals?)))\b"
+    r"\b(?:(?i:(?:project\s+)?(?:owner|approver|decision[- ]maker)(?:\s+for\s+\w+)?"
+    r"(?:\s+is\s+|\s*:\s*)(?:actually\s+)?)([A-Z][a-z]+)|"
+    r"([A-Z][a-z]+)\s+(?i:(?:will\s+)?(?:signs?\s+off|is\s+(?:the\s+)?(?:owner|approver)|"
+    r"owns?\s+approvals?|approves?\s+(?:the\s+)?(?:site|launch|design))))\b"
+)
+
+# Authority must be explicit and attached to a site decision.
+_AUTHORITY = re.compile(
+    r"^([A-Z][a-z]+(?: [A-Z][a-z]+)?)\s+"
+    r"(?i:(?:will\s+)?(?:calls? the (?:final )?shots|has the final say|makes? the final (?:call|decision))"
+    r" (?:on|about|over|for) (?:the |our )?(?:what (?:we|they|you) (?:publish|post|release)|site|website|design|launch|content|homepage|publication))$"
+)
+# A role as grammatical subject plus an explicit readership/use predicate.
+# Preserve qualifiers rather than widening e.g. "local students" to all students.
+_READERSHIP = re.compile(
+    r"^(?:(?:mainly|mostly|primarily) )?"
+    r"(?P<group>(?:(?:retired|local|young|adult|prospective|existing|new|small|international|graduate) ){0,3}"
+    r"(?:homeowners|residents|students|patients|members|readers|visitors|parents|clients|customers|businesses|teachers)"
+    r"(?: (?:in|from) (?-i:[A-Z][a-z]+(?: [A-Z][a-z]+){0,2}))?)"
+    r" (?:will|should|may|might|could|would) (?:read|visit|use|browse) (?:it|(?:the|our) (?:website|site|page|blog))$",
+    re.I,
 )
 
 # Budget extraction
+_AMOUNT = r"\d+(?:,\d+)*(?:\.\d+)?"
+_SCALE = r"(?:k|lakhs?|lacs?|crores?|million|thousand)"
 BUDGET_RE = re.compile(
-    r"(?:[$£€]\s?\d[\d,]*(?:\.\d{1,2})?|\b\d[\d,]*\s*(?:usd|eur|gbp|inr|dollars?|pounds?|euros?|k)\b)",
+    rf"(?:[$£€₹]|\b(?:INR|USD|GBP|EUR|Rs\.?))\s*{_AMOUNT}(?:\s*{_SCALE})?\b"
+    rf"|\b{_AMOUNT}\s*(?:usd|eur|gbp|inr|dollars?|pounds?|euros?|rupees?|{_SCALE})\b",
     re.IGNORECASE,
 )
 BUDGET_CONTEXT_RE = re.compile(
@@ -95,36 +119,60 @@ BUDGET_CONTEXT_RE = re.compile(
 # Features & scope keywords (NOT bare page name "Contact")
 FEATURE_PATTERNS = re.compile(
     r"\b(booking\s+portal|online\s+booking|appointment\s+scheduling|contact\s+form|"
-    r"online\s+checkout|checkout|payment\s+processing|payments?|e-?commerce|"
+    r"online\s+checkout|checkout|payment\s+(?:processing|gateway)|payments?|e-?commerce|"
     r"live\s+chat(?:\s+widget)?|user\s+accounts?|logins?|newsletter(?:\s+popups?)?|"
     r"public\s+comments?|comments?|multilingual(?:\s+support)?|blog|search|"
     r"portfolio\s+filter|member\s+portal)\b",
     re.IGNORECASE,
 )
 
+# Separate only an explicit action and a second, independently qualified feature.
+# In particular, never turn "Add search, not required" into confirmed work.
+_LOCAL_PAIR = re.compile(
+    rf"(?:[📌•]\s*)?(?:please\s+)?(?:add|include|keep|enable|build)\s+(?:(?:a|an|the)\s+)?"
+    rf"{FEATURE_PATTERNS.pattern}(?P<separator>,\s*|\s+and\s+)"
+    rf"(?:not|skip|exclude|avoid|omit|drop|perhaps)\s+"
+    rf"(?:add\s+)?(?:(?:a|an|the)\s+)?{FEATURE_PATTERNS.pattern}",
+    re.IGNORECASE,
+)
+
+
+def _local_feature_clauses(clause: Clause) -> list[Clause]:
+    match = _LOCAL_PAIR.fullmatch(clause.text)
+    if not match:
+        return [clause]
+    start, end = match.span("separator")
+    return [
+        Clause(clause.text[:start], clause.start, clause.start + start,
+               clause.source_index, clause.source_label),
+        Clause(clause.text[end:], clause.start + end, clause.end,
+               clause.source_index, clause.source_label),
+    ]
+
+
 # Integrations
 INTEGRATION_RE = re.compile(
-    r"\b(ga4|google\s+analytics|analytics|mailchimp|crm|stripe|paypal|hubspot|"
-    r"hosting|domain|dns|zapier)\b",
+    r"\b(ga[0-9]+|google\s+analytics|analytics|mailchimp|crm|stripe|paypal|hubspot|"
+    r"hosting|domain|dns|zapier|webhooks?|api)\b",
     re.IGNORECASE,
 )
 
 # Content assets
 CONTENT_ASSETS_RE = re.compile(
-    r"\b(copy(?:writing)?|photos?|photographer|images?|headshots?|logos?|media|videos?|brand\s+kit)\b",
+    r"\b(copy(?:writing)?|photos?|photography|images?|illustrations?|headshots?|logos?|media|videos?|brand\s+kit)\b",
     re.IGNORECASE,
 )
 
 # Audience
 AUDIENCE_RE = re.compile(
-    r"\b(homeowners?|retirees?|customers?|visitors?|students?|parents?|businesses?|"
+    r"\b(customers?|visitors?|students?|parents?|businesses?|"
     r"readers?|clients?|members?|patients?|audience)\b",
     re.IGNORECASE,
 )
 
 # Design style (often vague!)
 DESIGN_STYLE_VAGUE_RE = re.compile(
-    r"\b(modern|fresh|clean|minimal|sharp|inviting|pops|simple|sleek|nice|welcoming|vibrant|polished)\b",
+    r"\b(modern|fresh|clean|minimal|sharp|inviting|professional|simple|sleek|nice|welcoming|vibrant|polished)\b",
     re.IGNORECASE,
 )
 DESIGN_STYLE_CONCRETE_RE = re.compile(
@@ -134,7 +182,9 @@ DESIGN_STYLE_CONCRETE_RE = re.compile(
 
 # Goal
 GOAL_VAGUE_RE = re.compile(
-    r"\b(grow\s+the\s+business|trust\s+us\s+more|looks?\s+sharp|web\s+presence|more\s+leads|stand\s+out)\b",
+    r"\b(?:(?:grow|boost|build|improve|increase|drive)\s+(?:(?:the|our|brand)\s+)?"
+    r"(?:business|trust|traffic|sales|awareness|leads|visibility|conversions)|"
+    r"(?:more|better)\s+(?:leads|sales|traffic)|(?:web|online|digital)\s+presence)\b",
     re.IGNORECASE,
 )
 GOAL_CONCRETE_RE = re.compile(
@@ -234,7 +284,7 @@ def extract_evidence(sources: List[Tuple[int, str, str]]) -> Tuple[List[Evidence
 
     for source_index, source_label, source_text in sources:
         clauses = split_clauses(source_text, source_index, source_label)
-        for clause in clauses:
+        for clause in (part for base in clauses for part in _local_feature_clauses(base)):
             matched_clause = False
             ctext = clause.text
             has_neg, has_cond_unc, qualifier = _detect_qualifier(ctext)
@@ -298,7 +348,7 @@ def extract_evidence(sources: List[Tuple[int, str, str]]) -> Tuple[List[Evidence
                     _make_record(
                         next_id(),
                         "exclusions",
-                        "excluded",
+                        "unclear" if has_cond_unc else "excluded",
                         excl_value,
                         source_text,
                         clause.start,
@@ -322,7 +372,7 @@ def extract_evidence(sources: List[Tuple[int, str, str]]) -> Tuple[List[Evidence
                     _make_record(
                         next_id(),
                         "exclusions",
-                        "excluded",
+                        "unclear" if has_cond_unc else "excluded",
                         excl_value,
                         source_text,
                         s,
@@ -337,11 +387,23 @@ def extract_evidence(sources: List[Tuple[int, str, str]]) -> Tuple[List[Evidence
                 seen_fields.add("exclusions")
                 matched_clause = True
 
+            # Positive facts must never come from an inline exclusion tail.
+            if inline_excl_match and inline_excl_match.start() and not whole_clause_excl:
+                ctext = ctext[:inline_excl_match.start()]
+
             # 4. Launch date extraction (firm vs tentative/conditional vs vague timeline)
             date_match = FULL_DATE_RE.search(ctext)
             vague_time_match = VAGUE_TIMELINE_RE.search(ctext)
-            if date_match and not whole_clause_excl:
-                status = "unclear" if has_cond_unc else "confirmed"
+            asset_deadline = re.search(
+                r"\b(?:logo|copy|photos?|content|assets?|payment|invoice|meeting|draft|review)\b", ctext, re.I
+            ) and not re.search(r"\b(?:launch|go live|go-live|release)\b", ctext, re.I)
+            if date_match and not whole_clause_excl and not asset_deadline:
+                ambiguous_date = (
+                    not calendar_date(date_match.group())
+                    or len(FULL_DATE_RE.findall(ctext)) > 1
+                    or re.search(r"\b(?:either|between|or|not before|after|earliest)\b", ctext, re.I)
+                )
+                status = "unclear" if has_cond_unc or ambiguous_date else "confirmed"
                 records.append(
                     _make_record(
                         next_id(),
@@ -354,13 +416,13 @@ def extract_evidence(sources: List[Tuple[int, str, str]]) -> Tuple[List[Evidence
                         source_index,
                         source_label,
                         has_negation=False,
-                        has_condition=has_cond_unc,
-                        qualifier=qualifier if has_cond_unc else None,
+                        has_condition=bool(has_cond_unc or ambiguous_date),
+                        qualifier=qualifier if has_cond_unc else ("vague" if ambiguous_date else None),
                     )
                 )
                 seen_fields.add("launch_date")
                 matched_clause = True
-            elif vague_time_match and not whole_clause_excl:
+            elif vague_time_match and not whole_clause_excl and not asset_deadline:
                 records.append(
                     _make_record(
                         next_id(),
@@ -382,6 +444,8 @@ def extract_evidence(sources: List[Tuple[int, str, str]]) -> Tuple[List[Evidence
 
             # 5. Owner extraction
             owner_match = OWNER_RE.search(ctext)
+            if not owner_match and not re.match(r"(?i)^(?:who|what|maybe|someone|nobody|everyone|he|she|they|we|it|the|our|my)\b", ctext):
+                owner_match = _AUTHORITY.fullmatch(ctext)
             if owner_match and not whole_clause_excl:
                 owner_name = (owner_match.group(1) or owner_match.group(2) or "").strip()
                 if owner_name:
@@ -407,22 +471,34 @@ def extract_evidence(sources: List[Tuple[int, str, str]]) -> Tuple[List[Evidence
 
             # 6. Budget extraction
             budget_match = BUDGET_RE.search(ctext)
-            if budget_match and not whole_clause_excl and (BUDGET_CONTEXT_RE.search(ctext) or "$" in ctext or "£" in ctext or "€" in ctext):
-                status = "unclear" if has_cond_unc else "confirmed"
+            if budget_match and not whole_clause_excl and (BUDGET_CONTEXT_RE.search(ctext) or "$" in ctext or "£" in ctext or "€" in ctext or "₹" in ctext):
+                ambiguous_amount = len(BUDGET_RE.findall(ctext)) > 1 or re.search(
+                    r"\b(?:between|per month|monthly|per year|annual|yearly)\b"
+                    r"|\d\s*(?:to|[-–])\s*[$£€₹]?\d", ctext, re.I
+                )
+                # The upper bound is a fact, but not a promise to spend it.
+                bound = re.search(
+                    r"\b(under|up to|at most|maximum|ceiling|cap|at least|minimum|over)\b",
+                    ctext, re.I,
+                )
+                amount = budget_match.group().strip()
+                if bound:
+                    amount = f"{bound.group()} {amount}"
+                status = "unclear" if has_cond_unc or ambiguous_amount else "confirmed"
                 records.append(
                     _make_record(
                         next_id(),
                         "budget",
                         status,
-                        budget_match.group(0).strip(),
+                        amount,
                         source_text,
                         clause.start,
                         clause.end,
                         source_index,
                         source_label,
                         has_negation=False,
-                        has_condition=has_cond_unc,
-                        qualifier=qualifier if has_cond_unc else None,
+                        has_condition=bool(has_cond_unc or ambiguous_amount),
+                        qualifier=qualifier if has_cond_unc else ("vague" if ambiguous_amount else None),
                     )
                 )
                 seen_fields.add("budget")
@@ -431,8 +507,12 @@ def extract_evidence(sources: List[Tuple[int, str, str]]) -> Tuple[List[Evidence
             # 7. Interactive features (skip if negated — already captured as exclusion)
             if not whole_clause_excl:
                 # Ignore any feature inside an inline exclusion tail
-                positive_text = ctext[: inline_excl_match.start()] if inline_excl_match else ctext
-                feat_hits = list(dict.fromkeys(m.group(0).strip() for m in FEATURE_PATTERNS.finditer(positive_text)))
+                feat_hits = list(dict.fromkeys(m.group(0).strip() for m in FEATURE_PATTERNS.finditer(ctext)))
+                email = EMAIL_ONLY.search(ctext)
+                if email:
+                    feat_hits.append(email.group())
+                if FORM_FIELDS.fullmatch(ctext) or FORM_RECIPIENT.fullmatch(ctext):
+                    feat_hits.append(ctext)
                 if feat_hits:
                     status = "unclear" if has_cond_unc else "confirmed"
                     records.append(
@@ -502,8 +582,19 @@ def extract_evidence(sources: List[Tuple[int, str, str]]) -> Tuple[List[Evidence
                 matched_clause = True
 
             # 10. Audience (avoid false hit on "people" when paired with "trust")
-            if not whole_clause_excl and AUDIENCE_RE.search(ctext) and not re.search(r"\bowner\b", ctext, re.IGNORECASE):
-                aud_hits = list(dict.fromkeys(m.group(0).strip() for m in AUDIENCE_RE.finditer(ctext)))
+            # A group must be described as the intended audience, not merely mentioned.
+            audience_context = re.search(
+                r"\b(?:for|target(?:ing)?|audience|aimed at|intended for|designed for)\b", ctext, re.I
+            )
+            readership = _READERSHIP.fullmatch(ctext)
+            if not whole_clause_excl and (readership or (
+                audience_context and AUDIENCE_RE.search(ctext)
+                and not re.search(r"\bowner\b", ctext, re.IGNORECASE)
+            )):
+                aud_hits = ([readership.group("group")] if readership else
+                            list(dict.fromkeys(m.group(0).strip() for m in AUDIENCE_RE.finditer(ctext))))
+                if readership and re.search(r"\b(?:may|should|would)\b", ctext, re.I):
+                    has_cond_unc, qualifier = True, "uncertainty"
                 status = "unclear" if has_cond_unc else "confirmed"
                 records.append(
                     _make_record(
@@ -525,7 +616,7 @@ def extract_evidence(sources: List[Tuple[int, str, str]]) -> Tuple[List[Evidence
                 matched_clause = True
 
             # 11. Design style (vague descriptors => unclear, never confirmed)
-            if not whole_clause_excl and not matched_clause or (not whole_clause_excl and DESIGN_STYLE_VAGUE_RE.search(ctext)):
+            if not whole_clause_excl and (not matched_clause or DESIGN_STYLE_VAGUE_RE.search(ctext)):
                 if DESIGN_STYLE_CONCRETE_RE.search(ctext):
                     records.append(
                         _make_record(
