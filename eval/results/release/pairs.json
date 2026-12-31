@@ -1,0 +1,27 @@
+{
+  "owner": {
+    "pairs": 20,
+    "valid_passed": 20,
+    "edits_blocked": 20
+  },
+  "pages": {
+    "pairs": 20,
+    "valid_passed": 20,
+    "edits_blocked": 20
+  },
+  "launch_date": {
+    "pairs": 20,
+    "valid_passed": 20,
+    "edits_blocked": 20
+  },
+  "budget": {
+    "pairs": 20,
+    "valid_passed": 20,
+    "edits_blocked": 20
+  },
+  "features": {
+    "pairs": 20,
+    "valid_passed": 20,
+    "edits_blocked": 20
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "warmup": {
+    "ml_first_call_ms": 4358.12,
+    "ollama_error": null,
+    "ollama_load_ms": 3645.026
+  },
+  "split": "dev",
+  "case_count": 15,
+  "results": [
+    {
+      "mode": "rules_only",
+      "cases": 15,
+      "field_recall": 1.0,
+      "unsupported_tasks": 0,
+      "critical_gaps_in_top3": 0.9744,
+      "conflict_recall": 1.0,
+      "span_validity": 1.0,
+      "latency_p50_ms": 0.405,
+      "latency_p95_ms": 1.824,
+      "fallback_cases": 0,
+      "fallback_reasons": {},
+      "ml_candidates": 0,
+      "ml_accepted": 0,
+      "additional_top1_field_suggestions": 0,
+      "generated_questions": 0,
+      "cases_with_generation": 0,
+      "llm_stage_ms": null
+    },
+    {
+      "mode": "rules_ml",
+      "cases": 15,
+      "field_recall": 1.0,
+      "unsupported_tasks": 0,
+      "critical_gaps_in_top3": 0.9744,
+      "conflict_recall": 1.0,
+      "span_validity": 1.0,
+      "latency_p50_ms": 0.419,
+      "latency_p95_ms": 0.775,
+      "fallback_cases": 0,
+      "fallback_reasons": {},
+      "ml_candidates": 0,
+      "ml_accepted": 0,
+      "additional_top1_field_suggestions": 0,
+      "generated_questions": 0,
+      "cases_with_generation": 0,
+      "llm_stage_ms": null
+    },
+    {
+      "mode": "full",
+      "cases": 15,
+      "field_recall": 1.0,
+      "unsupported_tasks": 0,
+      "critical_gaps_in_top3": 0.9744,
+      "conflict_recall": 1.0,
+      "span_validity": 1.0,
+      "latency_p50_ms": 2594.636,
+      "latency_p95_ms": 3580.112,
+      "fallback_cases": 0,
+      "fallback_reasons": {},
+      "ml_candidates": 0,
+      "ml_accepted": 0,
+      "additional_top1_field_suggestions": 0,
+      "generated_questions": 15,
+      "cases_with_generation": 15,
+      "llm_stage_ms": {
+        "p50": 2543.99,
+        "p95": 3474.806
+      }
+    }
+  ]
+}

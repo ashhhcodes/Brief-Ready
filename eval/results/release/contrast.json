@@ -1,0 +1,14 @@
+{
+  "correct": 36,
+  "total": 36,
+  "consistent_groups": 6,
+  "groups": 6,
+  "correct_per_cue": {
+    "but no": 6,
+    ", not": 6,
+    "and skip": 6,
+    ", exclude": 6,
+    "and perhaps": 6,
+    "and maybe": 6
+  }
+}
