@@ -1,72 +1,83 @@
 # BriefReady
 
-BriefReady turns one English-language client website request—plus subsequent client replies (R1, R2, R3...)—into an editable, evidence-backed draft brief, deliverables checklist, and prioritised client questions (max 5, conflicts first, deduplicated).
+BriefReady turns an English website request and its follow-up messages into an editable brief, a deliverables checklist and up to five questions for the client. Reviewers can trace each decision back to the words that support it.
 
-**Team Winner (updated at Layer A checkpoint handoff):**
-- **Asrar Mulla** — Backend, Layer B ML/RAG, Validation, Eval (`backend/`, `eval/`, `data/`)
-- **Ashish Maurya** — Frontend/UI integration against `docs/API_CONTRACT.md`, docs, demo, and pitch prep (`frontend/` — reserved placeholder)
+> Add search, not a blog. Budget is ₹45,000.
 
-## Repository Layout
+BriefReady puts search on the checklist and records the blog as excluded. If a reviewer changes the budget to ₹4,50,000 while keeping the original citation, the backend blocks that edit. A new client reply can reopen a decision without discarding unrelated work.
 
-```text
-Brief-Ready/
-├── AGENTS.md                  # Single source of truth for Antigravity & Codex
-├── .codex/                    # Reserved for Codex-only config later
-├── docs/
-│   ├── API_CONTRACT.md        # /health, /review, /check schemas & offset contract
-│   ├── HANDOFF.md             # Live session state for tool switching
-│   ├── PROGRESS.md            # Teammate progress log for Ashish & Round 2
-│   ├── REPRODUCIBILITY.md     # Versions, model revisions, licenses, fixture split
-│   └── team/                  # On-demand role playbooks
-├── frontend/                  # Reserved for React + TS + Vite app (Ashish integration)
-├── data/
-│   ├── templates.json         # Fixed fallback questions per field ID
-│   ├── question_examples.json # Team-written retrieval corpus (no eval overlap)
-│   └── eval/                  # 20-case eval spec (15 dev / 5 held-out)
-├── backend/
-│   ├── requirements.txt
-│   ├── app/
-│   │   ├── main.py            # FastAPI app, CORS, non-logging middleware
-│   │   ├── config.py          # Thresholds, margins, 5.0s timeout, Ollama config
-│   │   ├── schemas.py         # Pydantic v2 models + hard invariants
-│   │   ├── engine/            # Layer A deterministic rules & verifier
-│   │   └── ml/                # Layer B lazy MiniLM, NumPy RRF, Ollama client
-│   └── tests/                 # pytest verification suite
-└── eval/
-    └── run_eval.py            # A/B/C evaluation harness
+## Run the backend
+
+From the repository root with Python 3.11 and an activated virtual environment, run:
+
+```sh
+python -m pip install -r backend/requirements-lock.txt
+python -m backend.launch --verify
+python -m backend.launch --rules-only
 ```
 
-## Quick Local Setup (Windows PowerShell)
+Open [the interactive API](http://127.0.0.1:8000/docs). Try this body in `POST /review`:
 
-```powershell
-# 1. Create and activate a virtual environment
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-
-# 2. Install locked core backend dependencies (works offline without ML/Ollama)
-pip install -r backend/requirements-lock.txt
-
-# 3. (Optional) Install ML dependencies for rules_ml / full modes
-#    pip install sentence-transformers torch
-
-# 4. Run the test suite
-python -m pytest backend/tests -v
-
-# 5. Run dev evaluation baseline (keep held_out frozen until thresholds are locked)
-python eval/run_eval.py --split dev --modes rules_only
-
-# 6. Start the API server
-uvicorn backend.app.main:app --reload --port 8000
+```json
+{
+  "request_id": "demo-1",
+  "revision": 2,
+  "original_text": "Add search, not a blog. Budget is ₹45,000.",
+  "replies": ["Maybe add a contact form."],
+  "mode": "rules_only"
+}
 ```
 
-Visit `http://localhost:8000/docs` for interactive OpenAPI docs or probe `GET http://localhost:8000/health`.
+For local AI, follow the [model setup and live checks](docs/BACKEND_RELEASE.md), start with `python -m backend.launch --warmup` and request `full`. The core installation works without model weights.
 
-## Modes
+## How a review works
 
-| Mode | Dependencies Required | Behavior |
-|---|---|---|
-| `rules_only` | Core Python + FastAPI + Pydantic + NumPy | 100% deterministic, offline, zero LLM/ML |
-| `rules_ml` | + `sentence-transformers` (`all-MiniLM-L6-v2`) | Adds cosine/margin paraphrase matching & semantic RRF |
-| `full` | + local `Ollama` with `qwen2.5:1.5b-instruct` | Adds structured JSON question wording (5.0s timeout, template fallback) |
+| Mode | What it does |
+| --- | --- |
+| `rules_only` | Extracts exact quotes and offsets, distinguishes exclusions from tentative requests, flags conflicts and ranks open decisions. |
+| `rules_ml` | Adds local MiniLM suggestions for unmatched clauses. A suggestion cannot approve a task. |
+| `full` | Filters 30 team-written question examples by field and decision state. BM25 and MiniLM rank the candidates. Reciprocal rank fusion combines the rankings, then local Qwen2.5 1.5B drafts eligible questions through Ollama. |
 
-See [AGENTS.md](AGENTS.md) for hard product invariants and [docs/API_CONTRACT.md](docs/API_CONTRACT.md) for exact request/response contracts.
+The retrieval collection supplies wording examples. Only the client history can support a commitment. Fixed questions remain available when a draft fails validation or time runs short. The backend keeps no client database and runs inference locally.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /health` | Check rules readiness and local model availability. |
+| `POST /review` | Submit the full message history and receive evidence, open decisions, questions and a checklist. |
+| `POST /check` | Validate edited items against evidence, revisions and unresolved conflicts. |
+
+**Approval stays with the reviewer.** A passing check can include a human-approval warning. The optional [approval replay](eval/approval_replay.py) runs in Python only. See the [API contract](docs/API_CONTRACT.md) for revision handling and JavaScript offset conversion.
+
+## Verification
+
+The release passed 121 tests in both the core and ML environments. The team used the 15 development briefs to refine the rules. These results describe that set only.
+
+| Check | Observed result |
+| --- | --- |
+| [Development evaluation](eval/results/release/dev.json) | All three modes recovered 35/35 labelled fields and surfaced 38/39 critical gaps in the first three questions. Conflict recall and span validity were 100%. |
+| [Synthetic edits](eval/results/release/pairs.json) | Accepted 100 supported edits and blocked 100 changed controls. |
+| [Feature scope](eval/results/release/contrast.json) | Passed 36/36 variants across six feature pairs. |
+| [Retrieval](eval/results/release/retrieval.json) | Filtered hybrid ranking selected the expected first example on 20/20 authored probes. BM25 also scored 20/20. |
+| [Warm CPU inference](eval/results/release/dev.json) | Full mode produced one generated question per brief. Median 2.59 s, p95 3.58 s, zero reported timeouts on the final run. Other questions used templates. |
+
+The release did not rerun the held-out set. Human-rated question quality and time saved remain unmeasured. See [reproducibility notes](docs/REPRODUCIBILITY.md) for versions and [release instructions](docs/BACKEND_RELEASE.md) for benchmark commands.
+
+## Research and technical references
+
+The Round 1 presentation cited four sources.
+
+| Source | How it informed BriefReady |
+| --- | --- |
+| [NaPiRE survey](https://pureadmin.qub.ac.uk/ws/files/90711478/EMSE_D_15_00239_preprint.pdf) | Motivated making incomplete requirements visible before quoting. |
+| [Sentence Transformers MiniLM model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) | Guided the choice of local sentence embeddings for field matching and retrieval. |
+| [Qwen2.5 1.5B Instruct model card](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) | Informed the choice of a small local question generator. |
+| [Ollama structured outputs](https://ollama.com/blog/structured-outputs) | Guided JSON output constraints before independent validation. |
+
+During development we reviewed [20 research publications](docs/RESEARCH.md), including the NaPiRE survey. The review maps each source to a design choice, a check and a limitation. The model cards and Ollama guide are technical references outside that count.
+
+## Team Winner
+
+- **Asrar Mulla** handles backend engineering, ML, retrieval, validation and evaluation.
+- **Ashish Maurya** handles frontend integration, documentation, demo and presentation.
+
+ChatGPT and Codex assisted with planning, research, code, testing and documentation. See the [handoff](docs/HANDOFF.md) and [progress log](docs/PROGRESS.md) for integration status.

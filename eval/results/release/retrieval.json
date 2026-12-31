@@ -1,0 +1,26 @@
+{
+  "bm25": {
+    "probes": 20,
+    "covered": 20,
+    "correct_first": 20,
+    "returned_examples": 35,
+    "incompatible": 13,
+    "misses": []
+  },
+  "state_bm25": {
+    "probes": 20,
+    "covered": 20,
+    "correct_first": 20,
+    "returned_examples": 22,
+    "incompatible": 0,
+    "misses": []
+  },
+  "state_hybrid": {
+    "probes": 20,
+    "covered": 20,
+    "correct_first": 20,
+    "returned_examples": 25,
+    "incompatible": 0,
+    "misses": []
+  }
+}

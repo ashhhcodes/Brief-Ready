@@ -1,0 +1,12 @@
+{
+  "mode": "rules_only",
+  "generated": 0,
+  "fallbacks": {
+    "ml_used": false,
+    "ml_fallback_reason": "disabled_by_profile",
+    "llm_used": false,
+    "llm_fallback_reason": "disabled_by_profile",
+    "template_question_count": 5
+  },
+  "budget_checks": 2
+}

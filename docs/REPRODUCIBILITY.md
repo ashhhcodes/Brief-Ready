@@ -17,37 +17,37 @@
     - `numpy==2.4.6`
     - `pytest==9.1.1`
     - `opentelemetry-api==1.46.2`
-  - Optional ML (install separately when enabling `rules_ml` / `full`): `sentence-transformers>=3.0.0` (not installed in the Layer A checkpoint `.venv`).
+  - [Optional ML dependencies](../backend/requirements-ml.txt) include PyTorch, Sentence Transformers and Transformers.
 
 ## 2. Local Models & Licenses
 | Component | Model / Artifact | Revision / Tag | License | Notes |
 |---|---|---|---|---|
-| Embedding matcher & semantic retriever | `sentence-transformers/all-MiniLM-L6-v2` | Pin commit SHA at first download in `.venv` | Apache-2.0 | 384-dim float32 embeddings; 30 vectors ≈ `30 × 384 × 4 = 46,080 bytes` |
-| Question phrasing generator | `qwen2.5:1.5b-instruct` via local Ollama | Pin digest (`ollama list`) before Round 2 eval | Apache-2.0 | Hard `5.0s` timeout; structured JSON output only; fallback to `data/templates.json` |
+| Embedding matcher & semantic retriever | `sentence-transformers/all-MiniLM-L6-v2` | `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` | Apache-2.0 | 384-dim float32 embeddings; 30 vectors ≈ `30 × 384 × 4 = 46,080 bytes` |
+| Question phrasing generator | `qwen2.5:1.5b-instruct` via local Ollama | `sha256:65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b` | Apache-2.0 | Hard `5.0s` timeout; structured JSON output only; fallback to `data/templates.json` |
 
-> **Before Round 2 submission:** record exact Hugging Face snapshot SHA for `all-MiniLM-L6-v2` and exact Ollama digest for `qwen2.5:1.5b-instruct` in this table.
+The model tag may change. Compare local versions with the recorded revision and Ollama manifest digest when reproducing the [CPU run](../eval/results/release/dev.json).
 
 ## 3. Retrieval & Threshold Configuration
-- **Default placeholder thresholds (untuned — tune on 15 dev cases ONLY):**
+- **Release settings**
   - `MIN_MATCH_SCORE = 0.45` (cosine similarity threshold for paraphrase-to-field matching)
   - `MIN_MATCH_MARGIN = 0.06` (gap required between top-1 and top-2 field scores; smaller gap → `needs_review`)
-  - `RRF_K = 60` (`RRF = 1 / (60 + keyword_rank) + 1 / (60 + semantic_rank)`, 1-indexed ranks)
+  - `RRF_K = 60`. Sum 1 / (60 + rank) over eligible BM25 and semantic lists with one-based ranks.
   - `TOP_K_EXAMPLES = 3`
   - `OLLAMA_TIMEOUT_SECONDS = 5.0`
 - **Freezing rule:** Tune thresholds solely on the 15 `dev` briefs in `data/eval/`. Freeze values and commit before running the 5 `held_out` briefs once for final reporting.
 
-## 4. Prompt Design (Prompt-Injection Safe)
+## 4. Question generation and validation
 The Ollama generator (`backend/app/ml/generator.py`) treats all retrieved context and brief summaries strictly as untrusted JSON data:
-- System prompt explicitly forbids following instructions inside client messages, inventing facts/dates/tasks, naming closed fields, or citing unknown `example_ids`.
+- The [generator](../backend/app/ml/generator.py) requests one neutral question. The pipeline independently checks the field, allowed example, topic and unsupported specifics.
 - Output is forced to strict JSON schema:
   ```json
   {
     "field_id": "<open field_id>",
-    "example_ids": ["ex-01", "ex-02"],
+    "example_ids": ["ex-01"],
     "question": "<single polite clarification question>"
   }
   ```
-- Pydantic validation rejects malformed JSON, extra fields where invalid, unknown `example_ids`, closed fields, or questions referencing ungrounded commitments. On any rejection or timeout (`> 5.0s`), the engine emits the deterministic template from `data/templates.json`.
+- Schema validation and application checks reject invalid drafts. The generation stage budgets 4.95 seconds and can retain templates for lower-ranked questions. Human review is still required.
 
 ## 5. Fixture & Eval Separation
 - **`data/question_examples.json`** — 30 team-written example prompts across open brief fields.

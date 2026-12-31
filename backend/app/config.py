@@ -6,7 +6,9 @@ import os
 from pathlib import Path
 from typing import Dict, List
 
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.2.0"
+# Lightweight deployments run the same deterministic checks without local inference.
+RULES_ONLY = os.getenv("BRIEFREADY_RULES_ONLY", "0") == "1"
 OFFSET_UNIT = "unicode_code_point"
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -14,8 +16,7 @@ DATA_DIR = REPO_ROOT / "data"
 TEMPLATES_PATH = DATA_DIR / "templates.json"
 QUESTION_EXAMPLES_PATH = DATA_DIR / "question_examples.json"
 
-# Layer B ML / Retrieval thresholds (placeholder defaults — tune ONLY on 15 dev cases,
-# then freeze before running the 5 held-out cases).
+# Layer B thresholds frozen after 15 dev cases. Override only for experiments.
 MIN_MATCH_SCORE = float(os.getenv("BRIEFREADY_MIN_MATCH_SCORE", "0.45"))
 MIN_MATCH_MARGIN = float(os.getenv("BRIEFREADY_MIN_MATCH_MARGIN", "0.06"))
 RRF_K = 60
@@ -23,6 +24,7 @@ TOP_K_EXAMPLES = 3
 MAX_QUESTIONS = 5
 
 # Optional local ML / Ollama settings (127.0.0.1 only for privacy)
+EMBEDDING_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
 EMBEDDING_MODEL_NAME = os.getenv("BRIEFREADY_EMBEDDING_MODEL", "all-MiniLM-L6-v2")
 OLLAMA_BASE_URL = os.getenv("BRIEFREADY_OLLAMA_URL", "http://127.0.0.1:11434")
 OLLAMA_MODEL = os.getenv("BRIEFREADY_OLLAMA_MODEL", "qwen2.5:1.5b-instruct")
@@ -86,11 +88,11 @@ FIELD_PROTOTYPES: Dict[str, str] = {
     "pages": "Website pages, sitemap, navigation menu, Home, About, Contact, Services, FAQ, Gallery, Pricing pages",
     "features": "Interactive functionality such as booking portal, appointment scheduling, search, login, user accounts, contact form, live chat",
     "exclusions": "Out of scope items explicitly excluded, omitted, skipped, avoided, or not wanted in this release",
-    "launch_date": "Target launch date, go live deadline, release schedule, milestone date, doors open digitally",
-    "owner": "Person responsible for approvals, final sign-off, calling the final shots, content owner, decision maker",
+    "launch_date": "Target launch date, go live deadline, release schedule, milestone date",
+    "owner": "Person responsible for approvals, final sign-off, publication approval, content owner, decision maker",
     "budget": "Project budget, spend ceiling, cost limit, maximum price, dollar amount, financial cap",
     "goal": "Primary business goal, website purpose, success metric, lead generation, growing the business, building trust",
-    "audience": "Target audience, intended visitors, customers, readers, demographic group who will use the site",
+    "audience": "Target audience, intended visitors, customers, readers, people who will read or use the website",
     "design_style": "Visual design direction, brand look and feel, colors, typography, modern, clean, minimal, inviting",
     "content_assets": "Copywriting, text, photos, photography, headshots, images, logo files, brand kit delivered",
     "integrations": "Third-party tools and hosting, analytics, GA4, Mailchimp, CRM, payments, domain, DNS setup",

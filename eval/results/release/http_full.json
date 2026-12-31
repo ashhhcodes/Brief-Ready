@@ -1,0 +1,12 @@
+{
+  "mode": "full",
+  "generated": 1,
+  "fallbacks": {
+    "ml_used": true,
+    "ml_fallback_reason": null,
+    "llm_used": true,
+    "llm_fallback_reason": null,
+    "template_question_count": 4
+  },
+  "budget_checks": 2
+}

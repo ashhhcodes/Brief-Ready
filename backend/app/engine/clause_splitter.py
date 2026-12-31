@@ -12,7 +12,9 @@ _SENTENCE_SPLIT_RE = re.compile(r"(?:\r?\n)+|(?<=[.!;])\s+|(?<=\?)\s+")
 
 # Also split on strong contrasting conjunctions when preceded by comma/space so
 # negation/conditions remain attached to their own verb phrase.
-_CONTRAST_SPLIT_RE = re.compile(r",\s+(?=(?:but|however|although|except)\b)", re.IGNORECASE)
+_CONTRAST_SPLIT_RE = re.compile(r"(?:,\s+(?=(?:but|however|although|except|no|without|maybe|possibly)\b)"
+    r"|\s+(?:but|however)\s+(?=(?:no|not|without|never|skip|exclude|don['’]?t|do not|add|include|keep|maybe|we)\b)"
+    r"|\s+and\s+(?=(?:no|without|maybe|possibly|don['’]?t|do not)\b))", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,11 @@ def split_clauses(source_text: str, source_index: int, source_label: str) -> Lis
     clauses: List[Clause] = []
     pos = 0
     for match in _SENTENCE_SPLIT_RE.finditer(source_text):
+        # A monetary abbreviation is part of the same clause, including the
+        # budget qualifier. Never rewrite text or shift source offsets.
+        if (source_text[max(0, match.start() - 3):match.start()].casefold() == "rs."
+                and source_text[match.end():match.end()+1].isdigit()):
+            continue
         seg_start, seg_end = pos, match.start()
         _append_subclauses(source_text, seg_start, seg_end, source_index, source_label, clauses)
         pos = match.end()
@@ -71,6 +78,9 @@ def _append_subclauses(
     segment = source[seg_start:seg_end]
     for cmatch in _CONTRAST_SPLIT_RE.finditer(segment):
         abs_split = seg_start + cmatch.start()
+        # "If possible, no checkout" is one conditional statement.
+        if re.search(r"\b(?:if|unless|provided|depending|subject to)\b", source[sub_pos:abs_split], re.I):
+            continue
         abs_next = seg_start + cmatch.end()
         s, e, txt = _strip_trailing_period(source, sub_pos, abs_split)
         if txt:

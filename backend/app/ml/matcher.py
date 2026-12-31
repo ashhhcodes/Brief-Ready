@@ -13,6 +13,7 @@ import numpy as np
 
 from ..config import (
     EMBEDDING_MODEL_NAME,
+    EMBEDDING_REVISION,
     FIELD_PROTOTYPES,
     MIN_MATCH_MARGIN,
     MIN_MATCH_SCORE,
@@ -56,7 +57,7 @@ class LazyMiniLMMatcher:
     def is_loaded(self) -> bool:
         return self._model is not None or self._embed_fn is not None
 
-    def _ensure_loaded(self) -> Tuple[bool, Optional[str]]:
+    def ensure_loaded(self) -> Tuple[bool, Optional[str]]:
         if self._embed_fn is not None:
             return True, None
         if self._model is not None:
@@ -66,7 +67,12 @@ class LazyMiniLMMatcher:
         try:
             from sentence_transformers import SentenceTransformer  # type: ignore[import-not-found]
 
-            self._model = SentenceTransformer(self.model_name)
+            revision = EMBEDDING_REVISION if self.model_name in {
+                "all-MiniLM-L6-v2", "sentence-transformers/all-MiniLM-L6-v2"
+            } else None
+            self._model = SentenceTransformer(
+                self.model_name, revision=revision, local_files_only=True
+            )
             return True, None
         except Exception as exc:  # pragma: no cover - depends on local HF cache
             return False, f"model_load_failed:{type(exc).__name__}"
@@ -76,10 +82,18 @@ class LazyMiniLMMatcher:
         if self._embed_fn is not None:
             arr = np.asarray(self._embed_fn(texts), dtype=np.float32)
             return _l2_normalize(arr)
-        ok, reason = self._ensure_loaded()
+        ok, reason = self.ensure_loaded()
         if not ok or self._model is None:
             raise RuntimeError(reason or "ml_unavailable")
-        vecs = self._model.encode(texts, convert_to_numpy=True, normalize_embeddings=True)
+        # Include special tokens. A truncated tail might reverse the meaning.
+        encoded = self._model.tokenizer(
+            texts, truncation=False, padding=False, verbose=False
+        )
+        if any(len(ids) > self._model.max_seq_length for ids in encoded["input_ids"]):
+            raise OverflowError("minilm_sequence_too_long")
+        vecs = self._model.encode(
+            texts, convert_to_numpy=True, normalize_embeddings=True, show_progress_bar=False
+        )
         return np.asarray(vecs, dtype=np.float32)
 
     def _ensure_prototypes(self) -> np.ndarray:
@@ -101,7 +115,7 @@ class LazyMiniLMMatcher:
                 None if self.is_available() else "sentence_transformers_not_installed"
             )
 
-        ok, reason = self._ensure_loaded()
+        ok, reason = self.ensure_loaded()
         if not ok:
             return [], False, reason
 
@@ -110,6 +124,8 @@ class LazyMiniLMMatcher:
             clause_vecs = self.embed_texts([c.text for c in clauses])
             # Cosine similarity matrix: (num_clauses, num_fields)
             sims = clause_vecs @ proto_mat.T
+        except OverflowError:
+            return [], False, "minilm_sequence_too_long"
         except Exception as exc:
             return [], False, f"ml_inference_failed:{type(exc).__name__}"
 
