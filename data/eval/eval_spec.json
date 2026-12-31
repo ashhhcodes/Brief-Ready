@@ -1,0 +1,350 @@
+{
+  "version": "1.0",
+  "status": "skeleton_ready",
+  "split_counts": {
+    "dev": 15,
+    "held_out": 5,
+    "total": 20
+  },
+  "categories": [
+    "vague",
+    "exclusions",
+    "paraphrases",
+    "conflicts",
+    "conditions"
+  ],
+  "cases": [
+    {
+      "id": "dev-vague-01",
+      "split": "dev",
+      "category": "vague",
+      "original_text": "We want a modern, fresh website that feels really clean and helps grow the business.",
+      "replies": [],
+      "expected": {
+        "confirmed_fields": [],
+        "excluded_fields": [],
+        "unclear_fields": ["goal", "design_style"],
+        "missing_fields": ["pages", "launch_date", "owner", "budget"],
+        "conflict_fields": [],
+        "critical_gaps": ["pages", "launch_date", "owner"],
+        "must_not_create_tasks": ["contact form", "blog", "checkout"]
+      }
+    },
+    {
+      "id": "dev-vague-02",
+      "split": "dev",
+      "category": "vague",
+      "original_text": "Need something simple online for our tutoring clinic as soon as reasonable.",
+      "replies": [],
+      "expected": {
+        "confirmed_fields": [],
+        "excluded_fields": [],
+        "unclear_fields": ["launch_date"],
+        "missing_fields": ["pages", "owner", "budget"],
+        "conflict_fields": [],
+        "critical_gaps": ["pages", "launch_date", "owner"],
+        "must_not_create_tasks": ["booking", "login", "payment"]
+      }
+    },
+    {
+      "id": "dev-vague-03",
+      "split": "dev",
+      "category": "vague",
+      "original_text": "Please refresh our web presence so people trust us more and it looks sharp.",
+      "replies": [],
+      "expected": {
+        "confirmed_fields": [],
+        "excluded_fields": [],
+        "unclear_fields": ["goal", "design_style"],
+        "missing_fields": ["pages", "launch_date", "owner", "budget"],
+        "conflict_fields": [],
+        "critical_gaps": ["pages", "launch_date", "owner"],
+        "must_not_create_tasks": ["contact form", "ecommerce"]
+      }
+    },
+    {
+      "id": "held-vague-04",
+      "split": "held_out",
+      "category": "vague",
+      "original_text": "Our architecture studio needs an inviting site that pops. Let's keep it straightforward.",
+      "replies": [],
+      "expected": {
+        "confirmed_fields": [],
+        "excluded_fields": [],
+        "unclear_fields": ["design_style"],
+        "missing_fields": ["pages", "launch_date", "owner", "budget"],
+        "conflict_fields": [],
+        "critical_gaps": ["pages", "launch_date", "owner"],
+        "must_not_create_tasks": ["contact form", "portfolio filter"]
+      }
+    },
+    {
+      "id": "dev-excl-01",
+      "split": "dev",
+      "category": "exclusions",
+      "original_text": "Build a small site with Home, Services, and Contact. No online checkout. Do not include a blog.",
+      "replies": [],
+      "expected": {
+        "confirmed_fields": ["pages"],
+        "excluded_fields": ["exclusions"],
+        "unclear_fields": [],
+        "missing_fields": ["launch_date", "owner", "budget"],
+        "conflict_fields": [],
+        "critical_gaps": ["launch_date", "owner", "budget"],
+        "must_not_create_tasks": ["checkout", "blog", "contact form"]
+      }
+    },
+    {
+      "id": "dev-excl-02",
+      "split": "dev",
+      "category": "exclusions",
+      "original_text": "We need Home, Menu, and Hours pages without user accounts or newsletter popups. Go live on 30 June 2027.",
+      "replies": [],
+      "expected": {
+        "confirmed_fields": ["pages", "launch_date"],
+        "excluded_fields": ["exclusions"],
+        "unclear_fields": [],
+        "missing_fields": ["owner", "budget"],
+        "conflict_fields": [],
+        "critical_gaps": ["owner", "budget"],
+        "must_not_create_tasks": ["login", "user accounts", "newsletter"]
+      }
+    },
+    {
+      "id": "dev-excl-03",
+      "split": "dev",
+      "category": "exclusions",
+      "original_text": "Just About, Pricing, and Contact pages. Skip payment processing and don't add a live chat widget. Owner is Rohan.",
+      "replies": [],
+      "expected": {
+        "confirmed_fields": ["pages", "owner"],
+        "excluded_fields": ["exclusions"],
+        "unclear_fields": [],
+        "missing_fields": ["launch_date", "budget"],
+        "conflict_fields": [],
+        "critical_gaps": ["launch_date", "budget"],
+        "must_not_create_tasks": ["payment", "live chat", "contact form"]
+      }
+    },
+    {
+      "id": "held-excl-04",
+      "split": "held_out",
+      "category": "exclusions",
+      "original_text": "Pages: Home, Team, Careers. Never enable public comments and no multilingual support for v1.",
+      "replies": [],
+      "expected": {
+        "confirmed_fields": ["pages"],
+        "excluded_fields": ["exclusions"],
+        "unclear_fields": [],
+        "missing_fields": ["launch_date", "owner", "budget"],
+        "conflict_fields": [],
+        "critical_gaps": ["launch_date", "owner", "budget"],
+        "must_not_create_tasks": ["comments", "multilingual"]
+      }
+    },
+    {
+      "id": "dev-para-01",
+      "split": "dev",
+      "category": "paraphrases",
+      "original_text": "Meera calls the final shots on what we publish. Our spend ceiling is $4,000.",
+      "replies": [],
+      "expected": {
+        "confirmed_fields": ["owner", "budget"],
+        "excluded_fields": [],
+        "unclear_fields": [],
+        "missing_fields": ["pages", "launch_date"],
+        "conflict_fields": [],
+        "critical_gaps": ["pages", "launch_date"],
+        "must_not_create_tasks": ["contact form"]
+      }
+    },
+    {
+      "id": "dev-para-02",
+      "split": "dev",
+      "category": "paraphrases",
+      "original_text": "Doors open digitally on 18 August 2027. Mostly retired homeowners in Pune will read it.",
+      "replies": [],
+      "expected": {
+        "confirmed_fields": ["launch_date", "audience"],
+        "excluded_fields": [],
+        "unclear_fields": [],
+        "missing_fields": ["pages", "owner", "budget"],
+        "conflict_fields": [],
+        "critical_gaps": ["pages", "owner", "budget"],
+        "must_not_create_tasks": ["checkout"]
+      }
+    },
+    {
+      "id": "dev-para-03",
+      "split": "dev",
+      "category": "paraphrases",
+      "original_text": "Our photographer already delivered every image and headshot. We'll hook up GA4 after approval.",
+      "replies": [],
+      "expected": {
+        "confirmed_fields": ["content_assets", "integrations"],
+        "excluded_fields": [],
+        "unclear_fields": [],
+        "missing_fields": ["pages", "launch_date", "owner"],
+        "conflict_fields": [],
+        "critical_gaps": ["pages", "launch_date", "owner"],
+        "must_not_create_tasks": ["booking"]
+      }
+    },
+    {
+      "id": "held-para-04",
+      "split": "held_out",
+      "category": "paraphrases",
+      "original_text": "Nikhil signs off on everything before anything goes public. We must keep it under $3,500 total.",
+      "replies": [],
+      "expected": {
+        "confirmed_fields": ["owner", "budget"],
+        "excluded_fields": [],
+        "unclear_fields": [],
+        "missing_fields": ["pages", "launch_date"],
+        "conflict_fields": [],
+        "critical_gaps": ["pages", "launch_date"],
+        "must_not_create_tasks": ["blog"]
+      }
+    },
+    {
+      "id": "dev-conf-01",
+      "split": "dev",
+      "category": "conflicts",
+      "original_text": "We need Home, Menu, and Contact pages.",
+      "replies": [
+        { "label": "R1", "text": "Owner is Kavya." },
+        { "label": "R2", "text": "Go live on 12 May 2027." },
+        { "label": "R3", "text": "Maybe 17 May instead." }
+      ],
+      "expected": {
+        "confirmed_fields": ["pages", "owner", "launch_date"],
+        "excluded_fields": [],
+        "unclear_fields": ["launch_date"],
+        "missing_fields": ["budget"],
+        "conflict_fields": ["launch_date"],
+        "critical_gaps": ["launch_date"],
+        "must_not_create_tasks": ["contact form"]
+      }
+    },
+    {
+      "id": "dev-conf-02",
+      "split": "dev",
+      "category": "conflicts",
+      "original_text": "Website for our yoga studio with Home, Classes, and About. Owner is Dev.",
+      "replies": [
+        { "label": "R1", "text": "No blog for launch." },
+        { "label": "R2", "text": "Actually let's add a blog after all." }
+      ],
+      "expected": {
+        "confirmed_fields": ["pages", "owner"],
+        "excluded_fields": ["exclusions"],
+        "unclear_fields": [],
+        "missing_fields": ["launch_date", "budget"],
+        "conflict_fields": ["exclusions"],
+        "critical_gaps": ["exclusions", "launch_date", "budget"],
+        "must_not_create_tasks": ["booking"]
+      }
+    },
+    {
+      "id": "dev-conf-03",
+      "split": "dev",
+      "category": "conflicts",
+      "original_text": "Launch date is 10 September 2027. Budget is $5,000.",
+      "replies": [
+        { "label": "R1", "text": "Owner is Farah." },
+        { "label": "R2", "text": "Owner is actually Vikram now." }
+      ],
+      "expected": {
+        "confirmed_fields": ["launch_date", "budget", "owner"],
+        "excluded_fields": [],
+        "unclear_fields": [],
+        "missing_fields": ["pages"],
+        "conflict_fields": ["owner"],
+        "critical_gaps": ["owner", "pages"],
+        "must_not_create_tasks": ["checkout"]
+      }
+    },
+    {
+      "id": "held-conf-04",
+      "split": "held_out",
+      "category": "conflicts",
+      "original_text": "Please include Home, Gallery, and Contact. Go live on 04 October 2027.",
+      "replies": [
+        { "label": "R1", "text": "Perhaps 11 October 2027 instead?" }
+      ],
+      "expected": {
+        "confirmed_fields": ["pages", "launch_date"],
+        "excluded_fields": [],
+        "unclear_fields": ["launch_date"],
+        "missing_fields": ["owner", "budget"],
+        "conflict_fields": ["launch_date"],
+        "critical_gaps": ["launch_date", "owner", "budget"],
+        "must_not_create_tasks": ["contact form"]
+      }
+    },
+    {
+      "id": "dev-cond-01",
+      "split": "dev",
+      "category": "conditions",
+      "original_text": "We need Home, About, and Services. If the board approves funding, we might add a booking portal.",
+      "replies": [],
+      "expected": {
+        "confirmed_fields": ["pages"],
+        "excluded_fields": [],
+        "unclear_fields": ["features"],
+        "missing_fields": ["launch_date", "owner", "budget"],
+        "conflict_fields": [],
+        "critical_gaps": ["features", "launch_date", "owner"],
+        "must_not_create_tasks": ["booking portal"]
+      }
+    },
+    {
+      "id": "dev-cond-02",
+      "split": "dev",
+      "category": "conditions",
+      "original_text": "Maybe go live on 22 July 2027 depending on our printer's schedule. Owner is Ananya.",
+      "replies": [],
+      "expected": {
+        "confirmed_fields": ["owner"],
+        "excluded_fields": [],
+        "unclear_fields": ["launch_date"],
+        "missing_fields": ["pages", "budget"],
+        "conflict_fields": [],
+        "critical_gaps": ["launch_date", "pages", "budget"],
+        "must_not_create_tasks": ["contact form"]
+      }
+    },
+    {
+      "id": "dev-cond-03",
+      "split": "dev",
+      "category": "conditions",
+      "original_text": "Budget could be around $6,000 if phase one finishes early. Possibly connect Mailchimp later.",
+      "replies": [],
+      "expected": {
+        "confirmed_fields": [],
+        "excluded_fields": [],
+        "unclear_fields": ["budget", "integrations"],
+        "missing_fields": ["pages", "launch_date", "owner"],
+        "conflict_fields": [],
+        "critical_gaps": ["pages", "launch_date", "owner"],
+        "must_not_create_tasks": ["Mailchimp"]
+      }
+    },
+    {
+      "id": "held-cond-04",
+      "split": "held_out",
+      "category": "conditions",
+      "original_text": "Pages: Home, FAQ, Contact. We might launch on 15 November 2027 unless legal review slips.",
+      "replies": [],
+      "expected": {
+        "confirmed_fields": ["pages"],
+        "excluded_fields": [],
+        "unclear_fields": ["launch_date"],
+        "missing_fields": ["owner", "budget"],
+        "conflict_fields": [],
+        "critical_gaps": ["launch_date", "owner", "budget"],
+        "must_not_create_tasks": ["contact form"]
+      }
+    }
+  ]
+}

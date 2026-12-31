@@ -1,0 +1,62 @@
+{
+  "version": "1.0",
+  "neutral_fallback": "Could you clarify this requirement or classify it manually before we add anything to the brief?",
+  "conflict_template": "Your earlier message noted \"{existing_quote}\" ({existing_source}), and a later reply noted \"{incoming_quote}\" ({incoming_source}). Which should we keep?",
+  "fields": {
+    "goal": {
+      "label": "Goal & Success Criteria",
+      "missing": "What is the main goal of this website, and how will you measure success?",
+      "unclear": "Your request leaves the website goal tentative. Could you confirm the primary outcome you want visitors to take?"
+    },
+    "audience": {
+      "label": "Target Audience",
+      "missing": "Who is the primary audience for this website?",
+      "unclear": "Could you confirm which specific visitor group this website should prioritize first?"
+    },
+    "pages": {
+      "label": "Pages & Sitemap",
+      "missing": "Which exact pages should be included in the initial launch?",
+      "unclear": "Could you confirm the final list of pages we should include at launch (and whether any mentioned pages are optional)?"
+    },
+    "features": {
+      "label": "Functional Features",
+      "missing": "Do you need any interactive features (for example, a contact form, booking flow, or search), or static pages only?",
+      "unclear": "A mentioned feature sounds tentative or conditional. Should we include it in launch scope or leave it out for now?"
+    },
+    "exclusions": {
+      "label": "Exclusions / Out of Scope",
+      "missing": "Are there any features, pages, or integrations that are explicitly out of scope for this release?",
+      "unclear": "Could you confirm which items should be explicitly excluded from the initial build?"
+    },
+    "launch_date": {
+      "label": "Launch Date",
+      "missing": "What target launch date (or milestone window) are you aiming for?",
+      "unclear": "The launch date sounds tentative or conditional. What confirmed date should we plan around?"
+    },
+    "owner": {
+      "label": "Decision & Content Owner",
+      "missing": "Who owns final approvals and will supply copy and sign-off?",
+      "unclear": "Could you confirm who has final approval authority for copy, design, and launch sign-off?"
+    },
+    "budget": {
+      "label": "Budget",
+      "missing": "Do you have a target budget or budget ceiling for this website project?",
+      "unclear": "Your budget note sounds tentative. Could you confirm the approved budget range?"
+    },
+    "design_style": {
+      "label": "Design & Brand Style",
+      "missing": "Do you have existing brand guidelines, colors, or reference websites we should follow?",
+      "unclear": "Could you confirm the visual direction or share 1-2 reference sites that match what you have in mind?"
+    },
+    "content_assets": {
+      "label": "Copy & Media Assets",
+      "missing": "Who will provide the written copy, photos, and logo files, and when will they be ready?",
+      "unclear": "Could you confirm whether copy and media assets are already final or still need to be produced?"
+    },
+    "integrations": {
+      "label": "Integrations & Hosting",
+      "missing": "Do you need any third-party tools connected (analytics, CRM, payments, newsletter) or existing hosting/domain setup?",
+      "unclear": "Could you confirm which external tools or hosting accounts should be connected at launch?"
+    }
+  }
+}

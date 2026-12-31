@@ -1,0 +1,246 @@
+{
+  "version": "1.0",
+  "note": "30 team-written clarification prompt examples strictly disjoint from data/eval/ cases. Safe for local RAG / NumPy RRF retrieval.",
+  "examples": [
+    {
+      "id": "ex-01",
+      "field_id": "goal",
+      "question": "What single visitor action matters most on launch day (for example, calling your office, submitting an inquiry, or browsing services)?",
+      "keywords": ["goal", "outcome", "objective", "success", "measure", "action", "convert"],
+      "tags": ["missing", "vague"],
+      "intent": "clarify_primary_goal"
+    },
+    {
+      "id": "ex-02",
+      "field_id": "goal",
+      "question": "When you say the site should feel more effective, which measurable result would tell you it worked?",
+      "keywords": ["effective", "better", "improve", "metric", "kpi", "result", "goal"],
+      "tags": ["unclear", "vague"],
+      "intent": "define_success_metric"
+    },
+    {
+      "id": "ex-03",
+      "field_id": "goal",
+      "question": "Is the first version mainly for credibility and information, or for generating new leads?",
+      "keywords": ["credibility", "brochure", "leads", "sales", "purpose", "main"],
+      "tags": ["missing", "unclear"],
+      "intent": "separate_brochure_vs_leadgen"
+    },
+    {
+      "id": "ex-04",
+      "field_id": "audience",
+      "question": "Who should we write and design for first—local individuals, business buyers, or existing members?",
+      "keywords": ["audience", "visitors", "customers", "users", "buyers", "readers"],
+      "tags": ["missing"],
+      "intent": "identify_primary_audience"
+    },
+    {
+      "id": "ex-05",
+      "field_id": "audience",
+      "question": "Will most visitors arrive from a phone or a desktop computer?",
+      "keywords": ["mobile", "desktop", "phone", "device", "visitors", "audience"],
+      "tags": ["unclear"],
+      "intent": "clarify_audience_context"
+    },
+    {
+      "id": "ex-06",
+      "field_id": "pages",
+      "question": "Which exact pages need to exist at launch, and are any additional sections deferred to phase two?",
+      "keywords": ["pages", "sitemap", "navigation", "menu", "sections", "launch", "phase"],
+      "tags": ["missing", "unclear"],
+      "intent": "confirm_launch_sitemap"
+    },
+    {
+      "id": "ex-07",
+      "field_id": "pages",
+      "question": "When you mention a Contact page, should it display contact details only or also include a web form?",
+      "keywords": ["contact", "page", "details", "static", "form", "email", "phone"],
+      "tags": ["unclear", "scope_guard"],
+      "intent": "disambiguate_page_vs_feature"
+    },
+    {
+      "id": "ex-08",
+      "field_id": "pages",
+      "question": "Should FAQ or legal pages (Privacy Policy, Terms) be part of the initial sitemap?",
+      "keywords": ["faq", "privacy", "terms", "legal", "policy", "pages", "sitemap"],
+      "tags": ["missing"],
+      "intent": "confirm_utility_pages"
+    },
+    {
+      "id": "ex-09",
+      "field_id": "features",
+      "question": "Which interactive features are required for launch versus nice-to-have ideas for later?",
+      "keywords": ["feature", "interactive", "required", "later", "nice-to-have", "scope"],
+      "tags": ["missing", "unclear"],
+      "intent": "separate_mvp_features"
+    },
+    {
+      "id": "ex-10",
+      "field_id": "features",
+      "question": "You noted a conditional feature—what exact condition decides whether we build it for this release?",
+      "keywords": ["if", "depending", "conditional", "feature", "maybe", "might", "build"],
+      "tags": ["unclear", "condition"],
+      "intent": "resolve_conditional_feature"
+    },
+    {
+      "id": "ex-11",
+      "field_id": "features",
+      "question": "Do visitors need accounts, logins, or saved profiles, or is everything publicly readable?",
+      "keywords": ["login", "account", "auth", "profile", "members", "portal", "public"],
+      "tags": ["missing", "unclear"],
+      "intent": "clarify_auth_need"
+    },
+    {
+      "id": "ex-12",
+      "field_id": "features",
+      "question": "If you want appointment scheduling, should we embed your current tool or build a custom form?",
+      "keywords": ["booking", "calendar", "appointment", "schedule", "embed", "custom"],
+      "tags": ["unclear"],
+      "intent": "clarify_booking_mechanism"
+    },
+    {
+      "id": "ex-13",
+      "field_id": "exclusions",
+      "question": "Are there specific features you definitely want kept out of version one so the timeline stays realistic?",
+      "keywords": ["exclude", "out of scope", "skip", "avoid", "without", "not", "no"],
+      "tags": ["missing", "exclusion"],
+      "intent": "confirm_explicit_exclusions"
+    },
+    {
+      "id": "ex-14",
+      "field_id": "exclusions",
+      "question": "To avoid accidental scope creep, should items mentioned as 'not needed right now' stay formally excluded from this build?",
+      "keywords": ["not needed", "exclude", "later", "defer", "scope", "without"],
+      "tags": ["unclear", "exclusion"],
+      "intent": "lock_deferred_items"
+    },
+    {
+      "id": "ex-15",
+      "field_id": "exclusions",
+      "question": "Can you confirm whether e-commerce, news posts, and multilingual pages are all excluded from this release?",
+      "keywords": ["ecommerce", "shop", "blog", "news", "multilingual", "exclude", "without"],
+      "tags": ["exclusion", "missing"],
+      "intent": "confirm_common_exclusions"
+    },
+    {
+      "id": "ex-16",
+      "field_id": "launch_date",
+      "question": "What is the firm target go-live date, and is it tied to an external event or announcement?",
+      "keywords": ["launch", "go live", "date", "deadline", "milestone", "event", "release"],
+      "tags": ["missing"],
+      "intent": "get_firm_launch_date"
+    },
+    {
+      "id": "ex-17",
+      "field_id": "launch_date",
+      "question": "Two different launch dates appeared across your messages—which date should remain the official target while we pause dependent tasks?",
+      "keywords": ["date", "instead", "changed", "conflict", "earlier", "reply", "maybe"],
+      "tags": ["conflict", "unclear"],
+      "intent": "resolve_launch_date_conflict"
+    },
+    {
+      "id": "ex-18",
+      "field_id": "launch_date",
+      "question": "If the final launch date depends on another team or event, what date should we treat as our working milestone?",
+      "keywords": ["depends", "tentative", "if", "might", "timeline", "schedule", "milestone"],
+      "tags": ["unclear", "condition"],
+      "intent": "anchor_conditional_date"
+    },
+    {
+      "id": "ex-19",
+      "field_id": "owner",
+      "question": "Who is the single point of contact authorized to approve scope, copy, and launch sign-off?",
+      "keywords": ["owner", "approve", "sign-off", "decision", "contact", "point"],
+      "tags": ["missing"],
+      "intent": "identify_single_approver"
+    },
+    {
+      "id": "ex-20",
+      "field_id": "owner",
+      "question": "Two different names were mentioned for ownership—who has final sign-off if opinions differ?",
+      "keywords": ["owner", "different", "conflict", "approval", "final", "instead"],
+      "tags": ["conflict", "unclear"],
+      "intent": "resolve_owner_conflict"
+    },
+    {
+      "id": "ex-21",
+      "field_id": "budget",
+      "question": "What approved budget range or ceiling should guide our scope recommendations?",
+      "keywords": ["budget", "cost", "spend", "ceiling", "price", "estimate", "range"],
+      "tags": ["missing"],
+      "intent": "confirm_budget_ceiling"
+    },
+    {
+      "id": "ex-22",
+      "field_id": "budget",
+      "question": "You shared a rough figure—should we treat it as a hard cap or a flexible estimate?",
+      "keywords": ["rough", "around", "estimate", "cap", "flexible", "budget", "maybe"],
+      "tags": ["unclear", "condition"],
+      "intent": "clarify_budget_firmness"
+    },
+    {
+      "id": "ex-23",
+      "field_id": "design_style",
+      "question": "Could you share one or two websites whose layout or tone you like, plus anything you want to avoid visually?",
+      "keywords": ["style", "design", "look", "feel", "reference", "brand", "modern", "clean"],
+      "tags": ["missing", "vague"],
+      "intent": "get_visual_references"
+    },
+    {
+      "id": "ex-24",
+      "field_id": "design_style",
+      "question": "When you say 'clean and welcoming', what colors, typography, or photography style fit your brand best?",
+      "keywords": ["clean", "welcoming", "modern", "minimal", "colors", "font", "brand"],
+      "tags": ["unclear", "vague"],
+      "intent": "translate_vague_style"
+    },
+    {
+      "id": "ex-25",
+      "field_id": "content_assets",
+      "question": "Is the website copy already written, or will you need help drafting text before design begins?",
+      "keywords": ["copy", "text", "written", "content", "draft", "assets", "articles"],
+      "tags": ["missing"],
+      "intent": "clarify_copy_readiness"
+    },
+    {
+      "id": "ex-26",
+      "field_id": "content_assets",
+      "question": "Do you have high-resolution photos and vector logo files ready to share, and by what date?",
+      "keywords": ["photos", "images", "logo", "media", "brand kit", "ready", "supply"],
+      "tags": ["missing", "unclear"],
+      "intent": "confirm_media_assets"
+    },
+    {
+      "id": "ex-27",
+      "field_id": "content_assets",
+      "question": "If the copy depends on someone else finishing edits, who owns delivery and when is the fallback date?",
+      "keywords": ["copy", "pending", "if", "depends", "ready", "deliver", "assets"],
+      "tags": ["unclear", "condition"],
+      "intent": "resolve_content_dependency"
+    },
+    {
+      "id": "ex-28",
+      "field_id": "integrations",
+      "question": "Which third-party tools must connect at launch (for example, analytics, CRM, email newsletter, or maps)?",
+      "keywords": ["integration", "analytics", "crm", "newsletter", "maps", "tool", "connect"],
+      "tags": ["missing"],
+      "intent": "list_required_integrations"
+    },
+    {
+      "id": "ex-29",
+      "field_id": "integrations",
+      "question": "Do you already own the domain name and hosting account, and who manages DNS updates?",
+      "keywords": ["domain", "hosting", "dns", "deploy", "server", "account", "existing"],
+      "tags": ["missing", "unclear"],
+      "intent": "confirm_domain_and_hosting"
+    },
+    {
+      "id": "ex-30",
+      "field_id": "integrations",
+      "question": "If payment or CRM integration is conditional, should we launch without it first or wait until the provider is selected?",
+      "keywords": ["payment", "crm", "provider", "if", "wait", "launch", "integration"],
+      "tags": ["unclear", "condition"],
+      "intent": "resolve_conditional_integration"
+    }
+  ]
+}
