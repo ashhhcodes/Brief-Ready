@@ -182,6 +182,7 @@ def test_full_mode_gracefully_falls_back_to_templates_when_ollama_fails() -> Non
     )
     resp = run_review(
         req,
+        matcher=LazyMiniLMMatcher(model_name="missing-local-model"),
         generator=OllamaQuestionGenerator(transport_fn=failing_transport),
     )
     assert resp.mode_requested == "full"
