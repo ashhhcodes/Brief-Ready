@@ -1,4 +1,4 @@
-"""Skeleton A/B/C evaluation harness for BriefReady.
+"""A/B/C evaluation harness for BriefReady.
 
 Modes:
   A = rules_only
@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 from typing import Dict, List
 
@@ -27,13 +28,15 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from backend.app.ml.generator import OllamaQuestionGenerator
+from backend.app.ml.matcher import LazyMiniLMMatcher
 from backend.app.engine.pipeline import run_review  # noqa: E402
 from backend.app.schemas import ModeType, ReviewRequest  # noqa: E402
 
 EVAL_SPEC_PATH = REPO_ROOT / "data" / "eval" / "eval_spec.json"
 
 
-def _evaluate_mode(cases: List[Dict], mode: ModeType) -> Dict:
+def _evaluate_mode(cases: List[Dict], mode: ModeType, matcher=None, generator=None) -> Dict:
     total = len(cases)
     span_total = 0
     span_valid = 0
@@ -46,6 +49,10 @@ def _evaluate_mode(cases: List[Dict], mode: ModeType) -> Dict:
     conflict_caught = 0
     latencies: List[float] = []
     fallbacks = 0
+    matches = accepted = generated = answered = 0
+    llm_times = []
+    reasons = {}
+    suggestion_hits = 0
 
     for case in cases:
         req = ReviewRequest(
@@ -55,7 +62,19 @@ def _evaluate_mode(cases: List[Dict], mode: ModeType) -> Dict:
             replies=case.get("replies", []),
             mode=mode,
         )
-        resp = run_review(req)
+        resp = run_review(req, matcher=matcher, generator=generator)
+        matches += len(resp.ml_matches)
+        accepted += sum(m.accepted for m in resp.ml_matches)
+        labelled = set(case["expected"].get("confirmed_fields", []))
+        detected = {e.field_id for e in resp.evidence if e.status == "confirmed"}
+        suggestion_hits += len((labelled - detected) & {m.top_field_id for m in resp.ml_matches})
+        generated += sum(q.origin == "ollama" for q in resp.questions)
+        answered += resp.fallbacks.llm_used
+        if mode == "full":
+            llm_times.append(resp.latency_ms.llm)
+        for reason in (resp.fallbacks.ml_fallback_reason, resp.fallbacks.llm_fallback_reason):
+            if reason:
+                reasons[reason] = reasons.get(reason, 0) + 1
         latencies.append(resp.latency_ms.total)
         if resp.fallbacks.ml_fallback_reason or resp.fallbacks.llm_fallback_reason:
             fallbacks += 1
@@ -127,6 +146,15 @@ def _evaluate_mode(cases: List[Dict], mode: ModeType) -> Dict:
         "latency_p50_ms": round(float(np.percentile(arr, 50)), 3),
         "latency_p95_ms": round(float(np.percentile(arr, 95)), 3),
         "fallback_cases": fallbacks,
+        "fallback_reasons": reasons,
+        "ml_candidates": matches,
+        "ml_accepted": accepted,
+        "additional_top1_field_suggestions": suggestion_hits,
+        "generated_questions": generated,
+        "cases_with_generation": answered,
+        "llm_stage_ms": {
+            f"p{q}": round(float(np.percentile(llm_times, q)), 3) for q in (50, 95)
+        } if llm_times else None,
     }
 
 
@@ -136,17 +164,41 @@ def main() -> None:
     parser.add_argument("--modes", default="rules_only")
     args = parser.parse_args()
 
-    spec = json.loads(EVAL_SPEC_PATH.read_text(encoding="utf-8"))
+    path = EVAL_SPEC_PATH
+    if not path.exists():
+        # Standalone backend downloads contain only the public development subset.
+        path = REPO_ROOT / "eval" / "dev_cases.json"
+        if args.split != "dev" or not path.exists():
+            parser.error("Requested fixtures unavailable. Use the original repository for the full corpus.")
+    spec = json.loads(path.read_text(encoding="utf-8"))
     cases = spec["cases"]
     if args.split != "all":
         cases = [c for c in cases if c["split"] == args.split]
 
     modes: List[ModeType] = [m.strip() for m in args.modes.split(",") if m.strip()]  # type: ignore[assignment]
+    if not modes or any(m not in ("rules_only", "rules_ml", "full") for m in modes):
+        parser.error("Expected rules_only, rules_ml or full")
+    warmup = {}
+    matcher = LazyMiniLMMatcher()
+    generator = OllamaQuestionGenerator()
+    if any(m != "rules_only" for m in modes):
+        start = time.perf_counter()
+        try:
+            matcher.embed_texts(["Project requirements"])
+        except Exception as exc:
+            warmup["ml_error"] = type(exc).__name__
+        warmup["ml_first_call_ms"] = round((time.perf_counter() - start) * 1000, 3)
+    if "full" in modes:
+        start = time.perf_counter()
+        warmup["ollama_error"] = generator.warmup()
+        warmup["ollama_load_ms"] = round((time.perf_counter() - start) * 1000, 3)
     summary = {
+        "warmup": warmup,
         "split": args.split,
         "case_count": len(cases),
-        "results": [_evaluate_mode(cases, m) for m in modes],
+        "results": [_evaluate_mode(cases, m, matcher, generator) for m in modes],
     }
+    generator.close()
     print(json.dumps(summary, indent=2))
 
 
