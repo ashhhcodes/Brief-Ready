@@ -1,0 +1,12 @@
+# Core BriefReady backend dependencies (works 100% offline without ML/Ollama)
+# Versions verified against local Python 3.11 environment on 2026-12-31.
+fastapi==0.163.0
+uvicorn==0.54.0
+pydantic==2.13.4
+httpx==0.28.1
+numpy==2.4.6
+pytest==9.1.1
+
+# Optional Layer B ML dependency (install separately when enabling rules_ml / full):
+# sentence-transformers>=3.0.0
+# Local LLM runtime (separate install): Ollama with `ollama pull qwen2.5:1.5b-instruct`
