@@ -12,35 +12,30 @@ export interface DemoExample {
 export const DEMO_EXAMPLES: DemoExample[] = [
   {
     id: 'round-2-demo',
-    title: 'Two-page site (Round 2 demo)',
+    title: 'Messy WhatsApp Brief',
     tag: 'Vague + Exclusion',
-    description: 'Home & Contact pages, logo provided, modern/ASAP, no online payments.',
+    description: 'Home and Contact, supplied logo, modern + ASAP, and no online payments.',
     originalText:
       "Build a two-page website with Home and Contact. I'll provide the logo. Make it modern and launch ASAP. No online payments.",
     replies: [],
   },
   {
     id: 'search-maybe-blog',
-    title: 'Search + maybe blog',
-    tag: 'Conditional + Emoji',
-    description: 'Tests emoji code-point offsets, conditional features, and explicit exclusions.',
-    originalText:
-      '🚀 We need Home, Services, and Contact pages. Add site search. Maybe add a blog if we have time. Without user accounts.',
-    replies: [
-      { label: 'R1', text: 'Owner is Nina.' },
-    ],
+    title: 'Emoji & Repeated Quotes',
+    tag: 'Unicode offsets',
+    description: 'Starts with emoji and repeats an exact phrase to exercise code-point spans.',
+    originalText: '🚀🎉 Build Home and Menu. “No blog.” Please note: “No blog.”',
+    replies: [],
   },
   {
     id: 'conflicting-dates',
-    title: 'Conflicting launch dates',
-    tag: 'Conflict + Suspension',
-    description: 'R2 confirms 12 May 2027, then R3 tentatively suggests 17 May instead.',
+    title: 'Competing Launch Dates',
+    tag: 'Guided R1–R4',
+    description: 'Loads R1, then use the guided R2 → R3 → R4 conflict stepper.',
     originalText:
-      'We need Home, Menu, and Contact pages for our bakery. No online checkout.',
+      'Build a two-page website with Home and Contact.',
     replies: [
-      { label: 'R1', text: 'Owner is Priya.' },
-      { label: 'R2', text: 'Go live on 12 May 2027.' },
-      { label: 'R3', text: 'Maybe 17 May instead.' },
+      { label: 'R1', text: 'Launch ASAP.' },
     ],
   },
 ];

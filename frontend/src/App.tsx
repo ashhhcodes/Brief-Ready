@@ -27,7 +27,7 @@ export function App() {
         {stage === 4 && <Stage4Export />}
       </main>
 
-      <footer className="border-t border-slate-200 bg-white px-4 py-3 text-center text-[11px] text-slate-500">
+      <footer className="no-print border-t border-slate-200 bg-white px-4 py-3 text-center text-[11px] text-slate-500">
         BriefReady runs statelessly in this browser tab. Nothing is persisted or auto-approved.
       </footer>
 

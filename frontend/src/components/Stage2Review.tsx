@@ -8,11 +8,14 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useBriefStore } from '../store/useBriefStore';
 import { FIELD_LABELS, type EvidenceRecord } from '../types/api';
 import { splitByCodePointSpan } from '../utils/offsets';
+import { hasSubstantiveNonLatinScript, NON_LATIN_NOTICE } from '../utils/scriptGuard';
+import { ReadinessMeter } from './ReadinessMeter';
 import { StatusPill } from './StatusPill';
+import { VoiceInputButton } from './VoiceInputButton';
 
 function HighlightedText({
   text,
@@ -22,22 +25,30 @@ function HighlightedText({
   sourceIndex: number;
 }) {
   const activeHighlight = useBriefStore((s) => s.activeHighlight);
+  const markRef = useRef<HTMLElement>(null);
+  const matchesSource = activeHighlight?.sourceIndex === sourceIndex;
+  const sliced = matchesSource ? splitByCodePointSpan(text, activeHighlight.span, activeHighlight.quote) : null;
 
-  if (!activeHighlight || activeHighlight.sourceIndex !== sourceIndex) {
-    return <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-800">{text}</p>;
-  }
+  useEffect(() => {
+    if (!sliced || !markRef.current) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    markRef.current.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
+  }, [activeHighlight, sourceIndex, text]);
 
-  const sliced = splitByCodePointSpan(text, activeHighlight.span, activeHighlight.quote);
   if (!sliced) {
     return <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-800">{text}</p>;
   }
 
   return (
     <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-800">
+      <span className="mb-1 inline-flex rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-900">
+        Matched in {activeHighlight?.label ?? (sourceIndex === 0 ? 'Original' : `R${sourceIndex}`)}
+      </span>{' '}
       {sliced.before}
       <mark
+        ref={markRef as React.Ref<HTMLElement>}
         data-testid="active-quote-highlight"
-        className="rounded bg-amber-200 px-0.5 text-navy ring-1 ring-amber-400"
+        className="quote-highlight-pulse rounded bg-amber-200 px-0.5 text-navy ring-1 ring-amber-400"
       >
         {sliced.match}
       </mark>
@@ -127,6 +138,8 @@ export function Stage2Review() {
   const lastReplySummary = useBriefStore((s) => s.lastReplySummary);
   const isLoading = useBriefStore((s) => s.isLoading);
   const error = useBriefStore((s) => s.error);
+  const approvals = useBriefStore((s) => s.approvals);
+  const draftNotice = useBriefStore((s) => s.draftNotice);
 
   const [replyDraft, setReplyDraft] = useState('');
   const [editingReplyIdx, setEditingReplyIdx] = useState<number | null>(null);
@@ -136,6 +149,7 @@ export function Stage2Review() {
   const [customText, setCustomText] = useState('');
   const [customCiteId, setCustomCiteId] = useState('');
   const [customSubmitting, setCustomSubmitting] = useState(false);
+  const [guidedDemoOpen, setGuidedDemoOpen] = useState(false);
 
   if (!reviewResult) return null;
 
@@ -152,7 +166,7 @@ export function Stage2Review() {
         sourceIndex: rec.source_index,
         span: rec.span,
         quote: rec.quote,
-        label: rec.source_label ?? `Source ${rec.source_index}`,
+        label: rec.source_label ?? (rec.source_index === 0 ? 'Original' : `R${rec.source_index}`),
       });
     }
   };
@@ -225,6 +239,10 @@ export function Stage2Review() {
         </div>
       )}
 
+      {draftNotice && <p role="status" className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">{draftNotice}</p>}
+
+      <ReadinessMeter review={reviewResult} approvals={approvals} proposedItems={proposedItems} />
+
       {/* 3-column desktop, stacked mobile */}
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Left column: Sources (Original + ordered replies R1, R2, ...) */}
@@ -284,6 +302,8 @@ export function Stage2Review() {
                       onChange={(e) => setEditingReplyText(e.target.value)}
                       className="w-full rounded-lg border border-slate-300 p-2 text-xs text-navy"
                     />
+                    <VoiceInputButton label={`${reply.label} edit voice input`} value={editingReplyText} onChange={setEditingReplyText} />
+                    {hasSubstantiveNonLatinScript(editingReplyText) && <p role="status" className="text-[11px] text-sky-900">{NON_LATIN_NOTICE}</p>}
                     <div className="flex justify-end gap-2">
                       <button
                         type="button"
@@ -338,6 +358,7 @@ export function Stage2Review() {
                             sourceIndex: cf.existing_source_index,
                             span: cf.existing_span,
                             quote: cf.existing_quote,
+                            label: cf.existing_source_index === 0 ? 'Original' : `R${cf.existing_source_index}`,
                           })
                         }
                         className="rounded border border-slate-200 bg-slate-50 px-2 py-1 text-left hover:border-indigoBrand"
@@ -354,6 +375,7 @@ export function Stage2Review() {
                             sourceIndex: cf.incoming_source_index,
                             span: cf.incoming_span,
                             quote: cf.incoming_quote,
+                            label: cf.incoming_source_index === 0 ? 'Original' : `R${cf.incoming_source_index}`,
                           })
                         }
                         className="rounded border border-amber-200 bg-amber-50 px-2 py-1 text-left hover:border-amber-400"
@@ -532,6 +554,10 @@ export function Stage2Review() {
                         label={q.reason}
                       />
                     </div>
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      <span className="rounded-full border border-indigo-200 bg-white px-2 py-0.5 text-[10px] font-medium text-indigo-900">Priority {q.priority}</span>
+                      <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-700">{q.reason.replace('_', ' ')}</span>
+                    </div>
                     <p className="mt-1.5 leading-5 text-slate-700">{q.question}</p>
                     <p className="mt-1 font-mono text-[10px] text-slate-400">
                       origin: {q.origin}
@@ -562,6 +588,22 @@ export function Stage2Review() {
               placeholder="e.g. Display the email address only. We don't need a form."
               className="w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5 text-xs text-navy placeholder:text-slate-400 focus:border-indigoBrand focus:bg-white"
             />
+            <div className="mt-2"><VoiceInputButton label="Client reply voice input" value={replyDraft} onChange={setReplyDraft} /></div>
+            {hasSubstantiveNonLatinScript(replyDraft) && <p role="status" className="mt-2 rounded-md border border-sky-200 bg-sky-50 p-2 text-[11px] leading-4 text-sky-950">{NON_LATIN_NOTICE}</p>}
+            <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+              <button type="button" aria-expanded={guidedDemoOpen} onClick={() => setGuidedDemoOpen((open) => !open)} className="text-[11px] font-semibold text-indigoBrand hover:underline focus-visible:ring-2 focus-visible:ring-indigoBrand">
+                {guidedDemoOpen ? 'Hide' : 'Show'} guided R1–R4 demo
+              </button>
+              {guidedDemoOpen && <div className="mt-2 space-y-2">
+                <p className="text-[10px] leading-4 text-slate-600">Start with “Competing Launch Dates” in Stage 1 (R1: Launch ASAP.). Each step sends a real review request.</p>
+                <div className="flex flex-wrap gap-1.5">
+                  <button type="button" disabled={isLoading || replies.length !== 1} onClick={() => void addReply('Go live on 12 May 2027.')} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] text-slate-800 disabled:opacity-50">Load R2: 12 May</button>
+                  <button type="button" disabled={isLoading || replies.length !== 2} onClick={() => void addReply('Maybe 17 May instead.')} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] text-slate-800 disabled:opacity-50">Load R3: Maybe 17 May</button>
+                  <button type="button" disabled={isLoading || replies.length !== 3} onClick={() => void addReply('Final date is 17 May 2027.')} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] text-slate-800 disabled:opacity-50">Load R4: Final date</button>
+                  <button type="button" disabled={isLoading || replies.length !== 4} onClick={() => void deleteReply(3)} className="rounded-md border border-rose-200 bg-white px-2 py-1 text-[10px] text-rose-900 disabled:opacity-50">Delete R4</button>
+                </div>
+              </div>}
+            </div>
             <button
               type="submit"
               disabled={isLoading || !replyDraft.trim()}
@@ -638,6 +680,9 @@ export function Stage2Review() {
               Validated via <code>POST /check</code>. Unsupported additions (e.g. adding a contact
               form when client only said &ldquo;Contact&rdquo;) remain in Proposed.
             </p>
+            <button type="button" onClick={() => setCustomText('Build a contact form with email notifications')} className="mb-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-950 hover:bg-amber-100 focus-visible:ring-2 focus-visible:ring-amber-600">
+              Try breaking the scope guard
+            </button>
             <div className="space-y-2">
               <div>
                 <label htmlFor="custom-field" className="block text-[11px] font-medium text-slate-600">

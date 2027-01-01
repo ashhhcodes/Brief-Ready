@@ -43,7 +43,7 @@ export function TechnicalDrawer({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-slate-900/25" role="presentation">
+    <div className="no-print fixed inset-0 z-40 flex justify-end bg-slate-900/25" role="presentation">
       <button
         type="button"
         aria-label="Close technical details overlay"

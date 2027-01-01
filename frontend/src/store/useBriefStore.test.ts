@@ -9,6 +9,7 @@ import {
   type ProposedItem,
 } from '../utils/exportBuilders';
 import { isResponseFresh, pruneAffectedApprovals, useBriefStore } from './useBriefStore';
+import { createDraftSnapshot } from '../utils/draftStorage';
 
 function makeReview(overrides: Partial<ReviewResponse> = {}): ReviewResponse {
   return {
@@ -352,5 +353,27 @@ describe('stale response & approval safety', () => {
     // Only after explicit human confirmation does it become approved
     useBriefStore.getState().confirmPendingApproval();
     expect(useBriefStore.getState().approvals['task-pages']?.humanConfirmed).toBe(true);
+  });
+
+  it('freshly reviews a loaded draft and never trusts saved approval snapshots', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? '{}'));
+      return { ok: true, json: async () => ({ ...makeReview(), request_id: body.request_id, revision: body.revision }) } as Response;
+    }));
+    const draft = createDraftSnapshot({
+      originalBrief: 'Build a two-page website with Home and Contact.',
+      replies: [],
+      manualEdits: { __approved_brief__: 'untrusted edited brief' },
+      proposedItems: [],
+      approvals: [{ itemId: 'task-pages', fieldId: 'pages', sourceIndex: 0, evidenceIds: ['ev-pages'], approvedAtRevision: 2, text: 'Build Home and Contact', humanConfirmed: true }],
+    });
+    await useBriefStore.getState().restoreDraft(draft);
+    const state = useBriefStore.getState();
+    expect(state.reviewResult?.request_id).toBe(state.requestId);
+    expect(state.stage).toBe(2);
+    expect(state.approvals).toEqual({});
+    expect(state.manualEdits).toEqual({});
+    expect(state.draftNotice).toMatch(/not trusted or restored/i);
+    vi.unstubAllGlobals();
   });
 });
