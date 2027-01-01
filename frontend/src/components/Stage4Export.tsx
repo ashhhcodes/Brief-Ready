@@ -1,9 +1,11 @@
-import { Ban, Check, Copy, Download, FileJson, FileText, MessageSquare } from 'lucide-react';
+import { Ban, Check, Copy, Download, FileJson, FileText, Mail, MessageSquare, Send } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useBriefStore } from '../store/useBriefStore';
 import {
   buildApprovedBriefText,
+  buildEmailDraftUrl,
   buildOpenQuestionsText,
+  buildWhatsAppDraftUrl,
   isApprovalExportEligible,
 } from '../utils/exportBuilders';
 import { ManualCopyModal } from './ManualCopyModal';
@@ -61,6 +63,8 @@ export function Stage4Export() {
       });
 
     const questionsText = buildOpenQuestionsText(reviewResult.questions);
+    const whatsappDraft = buildWhatsAppDraftUrl(questionsText);
+    const emailDraft = buildEmailDraftUrl(questionsText);
 
     return {
       approvedItems,
@@ -69,6 +73,8 @@ export function Stage4Export() {
       openConflicts,
       briefText,
       questionsText,
+      whatsappDraft,
+      emailDraft,
     };
   }, [reviewResult, approvals, proposedItems, revision, manualEdits]);
 
@@ -135,6 +141,68 @@ export function Stage4Export() {
             )}
             {copiedTarget === 'questions' ? 'Copied Questions' : 'Copy Open Questions'}
           </button>
+
+          <div className="flex w-full flex-wrap items-center gap-2 border-t border-slate-100 pt-2">
+            {exportData.whatsappDraft.ok && reviewResult.questions.length > 0 ? (
+              <a
+                href={exportData.whatsappDraft.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs font-medium text-emerald-900 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
+              >
+                <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                Open in WhatsApp
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-400 disabled:cursor-not-allowed"
+              >
+                <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                Open in WhatsApp
+              </button>
+            )}
+
+            {exportData.emailDraft.ok && reviewResult.questions.length > 0 ? (
+              <a
+                href={exportData.emailDraft.url}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-sky-300 bg-white px-3 py-2 text-xs font-medium text-sky-900 hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 focus-visible:ring-offset-2"
+              >
+                <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                Open in Email
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-400 disabled:cursor-not-allowed"
+              >
+                <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                Open in Email
+              </button>
+            )}
+
+            <p className="basis-full text-[11px] leading-4 text-slate-500">
+              Opens a draft in your app — BriefReady never sends messages automatically.
+            </p>
+            {reviewResult.questions.length === 0 ? (
+              <p className="basis-full text-[11px] text-slate-600">No open questions to send.</p>
+            ) : (
+              <>
+                {!exportData.whatsappDraft.ok && exportData.whatsappDraft.reason === 'too_long' && (
+                  <p className="basis-full text-[11px] text-amber-900">
+                    WhatsApp draft is too long. Use Copy Open Questions instead.
+                  </p>
+                )}
+                {!exportData.emailDraft.ok && exportData.emailDraft.reason === 'too_long' && (
+                  <p className="basis-full text-[11px] text-amber-900">
+                    Email draft is too long. Use Copy Open Questions instead.
+                  </p>
+                )}
+              </>
+            )}
+          </div>
 
           <button
             type="button"

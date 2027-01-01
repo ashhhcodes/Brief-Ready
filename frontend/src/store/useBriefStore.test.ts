@@ -263,6 +263,29 @@ describe('stale response & approval safety', () => {
     expect(briefText).not.toContain('Hi — a few quick questions');
     expect(questionsText).toContain('What target launch date are you aiming for?');
     expect(questionsText).not.toContain('Explicit Exclusions');
+    expect(questionsText).not.toContain('No online payments');
+    expect(questionsText).not.toContain('Build a contact form');
+    expect(questionsText).not.toMatch(/\b(?:proposed|excluded)\b/i);
+  });
+
+  it('clears the reply audit summary when loading a new brief or resetting the session', () => {
+    const summary = {
+      action: 'added' as const,
+      closedQuestions: [],
+      resolvedFields: [],
+      conflictsOpened: { count: 0, fields: [] },
+      conflictsCleared: { count: 0, fields: [] },
+      reopenedApprovals: { count: 0, fields: [] },
+      awaitingConfirmation: 0,
+      openRemaining: 0,
+    };
+    useBriefStore.setState({ lastReplySummary: summary });
+    useBriefStore.getState().loadExample('Build Home and Contact.', []);
+    expect(useBriefStore.getState().lastReplySummary).toBeNull();
+
+    useBriefStore.setState({ lastReplySummary: summary });
+    useBriefStore.getState().resetSession();
+    expect(useBriefStore.getState().lastReplySummary).toBeNull();
   });
 
   it('refuses silent auto-approval when /check returns NEEDS_HUMAN_APPROVAL', async () => {
