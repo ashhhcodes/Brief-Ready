@@ -259,3 +259,83 @@ def test_budget_ceiling_does_not_authorise_a_fixed_price():
     r = review("Our budget cap is ₹90,000.")
     assert check(r, "budget", "cap ₹90,000")["passed"]
     assert not check(r, "budget", "₹90,000")["passed"]
+
+
+@pytest.mark.parametrize("message", [
+    "We haven't decided whether to add payments.",
+    "We haven’t decided whether to add payments.",
+    "We aren't sure about checkout.",
+    "A blog would be nice someday.",
+    "The client hasn't approved the budget of ₹75,000.",
+    "The ₹80,000 budget is pending approval.",
+    "The budget of ₹95,000 is not yet approved.",
+    "The reference site has a blog and search.",
+    "Our competitor has checkout.",
+    "Budget is ₹25,000 to ₹40,000.",
+])
+def test_uncertain_intent_is_visible_but_never_becomes_work(message):
+    result = review(message)
+    assert not result["checklist"]
+    assert any(e["status"] == "unclear" and e["quote"] for e in result["evidence"])
+
+
+@pytest.mark.parametrize("question,reply", [
+    ("Can you include a contact form?", "Yes."),
+    ("Can you include login or checkout?", "Yes, include it."),
+    ("Can you add a blog? Can you add search?", "Yes, add it."),
+    ("Can you include a contact form?", "Yes, include it if possible."),
+])
+def test_ambiguous_answers_do_not_approve_scope(question, reply):
+    assert not review(question, reply)["checklist"]
+
+
+def test_short_acceptance_requires_both_citations():
+    result = review("Budget is pending. Build a one-page website. Can you include a contact form?", "Yes, please include it.")
+    task = next(t for t in result["checklist"] if t["field_id"] == "features")
+    rows = [e for e in result["evidence"] if e["id"] in task["evidence_ids"]]
+    assert [e["source_index"] for e in rows] == [0, 1]
+    assert check(result, "features", task["title"], rows)["passed"]
+    for row in rows:
+        assert not check(result, "features", task["title"], [row])["passed"]
+
+
+@pytest.mark.parametrize("initial,reply", [
+    ("Budget is ₹50,000.", "The ₹50,000 budget isn't approved."),
+    ("Budget is ₹50,000.", "The budget hasn't been approved."),
+    ("Add a blog.", "We haven't decided whether to add a blog."),
+])
+def test_reopened_commitment_is_suspended(initial, reply):
+    result = review(initial, reply)
+    assert result["conflicts"]
+    assert result["checklist"][0]["status"] == "suspended"
+
+
+def test_clinic_keeps_supplier_count_and_budget_limit():
+    result = review("I need a five-page website for my dental clinic. Patients should be able to "
+                    "request appointments online. My assistant will supply all the text. Keep it below ₹50,000.")
+    tasks = " ".join(t["title"] for t in result["checklist"])
+    for phrase in ("five-page", "dental clinic", "request appointments", "My assistant", "below ₹50,000"):
+        assert phrase in tasks
+    assert not check(result, "budget", "₹50,000")["passed"]
+
+
+def test_cafe_deadline_and_exclusion():
+    result = review("Build a website for my café. Let people book a table and see our menu. "
+                    "We don't need online ordering. I'd like it ready before Diwali.")
+    rows = {(r["value"], r["status"]) for r in result["evidence"]}
+    assert ("online ordering", "excluded") in rows
+    assert ("before Diwali", "unclear") in rows
+    assert ("book a table, see our menu", "confirmed") in rows
+
+
+def test_definition_of_done_and_unmapped_source():
+    message = "🎯 Our mascot is Max. The site is done when it works on iPhone and Android."
+    result = review(message)
+    assert any(d["reason"] == "manual_review" for d in result["open_decisions"])
+    for row in result["evidence"]:
+        if row["span"]:
+            assert message[row["span"]["start"]:row["span"]["end"]] == row["quote"]
+    assert len(result["checklist"]) == 1
+    task = result["checklist"][0]
+    assert task["field_id"] == "acceptance_criteria"
+    assert check(result, task["field_id"], task["title"])["passed"]
