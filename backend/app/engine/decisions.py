@@ -6,7 +6,7 @@ from datetime import datetime
 from ..schemas import EvidenceRecord
 
 _FINAL_LAUNCH = re.compile(
-    r"^(?:the\s+)?final\s+(?:launch|go[- ]live)(?:\s+date)?\s*(?:is|:|on)\s*", re.I
+    r"^(?:the\s+)?final\s+(?:(?:launch|go[- ]live)(?:\s+date)?|date)\s*(?:is|:|on)\s*", re.I
 )
 
 

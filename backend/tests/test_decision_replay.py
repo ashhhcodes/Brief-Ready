@@ -127,6 +127,54 @@ def test_explicit_final_launch_reopens_on_undo():
     assert review(*history)["questions"][0]["reason"] == "conflict"
 
 
+def test_final_date_reply_supersedes_conflict_and_delete_reopens_it():
+    original = "Build Home and Contact."
+    replies = [
+        "Launch ASAP.",
+        "Go live on 12 May 2027.",
+        "Maybe 17 May instead.",
+        "Final date is 17 May 2027.",
+    ]
+
+    tentative = review(original, *replies[:3])
+    tentative_conflicts = [c for c in tentative["conflicts"] if c["field_id"] == "launch_date"]
+    assert len(tentative_conflicts) == 1
+    assert tentative_conflicts[0]["kind"] == "tentative_change"
+    assert tentative_conflicts[0]["existing_source_index"] == 2
+    assert tentative_conflicts[0]["incoming_source_index"] == 3
+    tentative_task = next(t for t in tentative["checklist"] if t["field_id"] == "launch_date")
+    assert tentative_task["status"] == "suspended"
+
+    final = review(original, *replies)
+    assert not [c for c in final["conflicts"] if c["field_id"] == "launch_date"]
+    final_task = next(t for t in final["checklist"] if t["field_id"] == "launch_date")
+    assert final_task["status"] == "proposed" and not final_task["approved_by_human"]
+    assert "17 May 2027" in final_task["title"]
+    assert final_task["source_index"] == 4
+    final_evidence = [e for e in final["evidence"] if e["id"] in final_task["evidence_ids"]]
+    assert len(final_evidence) == 1
+    assert final_evidence[0]["source_index"] == 4
+    assert final_evidence[0]["quote"] == "Final date is 17 May 2027"
+
+    confirmation = check(final, "launch_date", final_task["title"], final_evidence, approved=False)
+    assert confirmation["passed"] is True
+    assert [f["code"] for f in confirmation["findings"]] == ["NEEDS_HUMAN_APPROVAL"]
+    approval = check(final, "launch_date", final_task["title"], final_evidence, approved=True)
+    assert approval["passed"] is True
+    assert not approval["findings"]
+
+    # Deleting R4 restores the R2/R3 conflict; evidence from removed R4 is no longer valid.
+    reopened = review(original, *replies[:3])
+    reopened_conflicts = [c for c in reopened["conflicts"] if c["field_id"] == "launch_date"]
+    assert len(reopened_conflicts) == 1
+    assert reopened_conflicts[0]["kind"] == "tentative_change"
+    reopened_task = next(t for t in reopened["checklist"] if t["field_id"] == "launch_date")
+    assert reopened_task["status"] == "suspended"
+    stale = check(reopened, "launch_date", final_task["title"], final_evidence, approved=True)
+    assert stale["passed"] is False
+    assert any(f["code"] in {"OPEN_CONFLICT", "INVALID_SPAN", "UNGROUNDED_ITEM"} for f in stale["findings"])
+
+
 def test_only_request_missing_form_details_then_close():
     start = ["Build Home and Contact.", "Build a contact form."]
     r = review(*start, "Fields: name and email.")
