@@ -7,30 +7,45 @@
 </p>
 
 <p align="center">
+  <img alt="4-stage workflow" src="https://img.shields.io/badge/Workflow-4_Stages-4F46E5?style=for-the-badge" />
+  <img alt="At most five open questions" src="https://img.shields.io/badge/Open_Questions-Max_5-0284C7?style=for-the-badge" />
+  <img alt="Human approval required" src="https://img.shields.io/badge/Approvals-Human_Only-059669?style=for-the-badge" />
+  <img alt="Evidence offsets use Unicode code points" src="https://img.shields.io/badge/Offsets-Unicode_Code_Points-D97706?style=for-the-badge" />
+</p>
+
+<p align="center">
   <a href="https://brief-ready-seven-snowy.vercel.app">Open the live app</a> ·
   <a href="https://brief-ready-ba7d.onrender.com/docs">Explore the API</a> ·
   <a href="https://brief-ready-ba7d.onrender.com/health">Check backend health</a> ·
   <a href="https://github.com/ashhhcodes/Brief-Ready">Source repository</a>
 </p>
 
-## 1. Turn messy client messages into a reviewable brief
+## Tech Stack
 
-BriefReady takes an English website request and its follow-up replies, then builds an editable brief, a deliverables checklist, and up to five prioritized client questions. Each grounded decision points back to an exact quote. Missing information stays **To be confirmed**; exclusions stay outside the checklist; a reviewer decides what gets approved.
+<p align="center"><strong>Core Stack</strong><br />
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&amp;logo=python&amp;logoColor=white" />
+  <img alt="FastAPI 0.163.0" src="https://img.shields.io/badge/FastAPI-0.163.0-009688?style=for-the-badge&amp;logo=fastapi&amp;logoColor=white" />
+  <img alt="Pydantic 2.13.4" src="https://img.shields.io/badge/Pydantic-2.13.4-E92063?style=for-the-badge&amp;logo=pydantic&amp;logoColor=white" />
+  <img alt="React 18.3.1" src="https://img.shields.io/badge/React-18.3.1-20232A?style=for-the-badge&amp;logo=react&amp;logoColor=61DAFB" />
+  <img alt="TypeScript 5.7.2" src="https://img.shields.io/badge/TypeScript-5.7.2-3178C6?style=for-the-badge&amp;logo=typescript&amp;logoColor=white" />
+  <img alt="Vite 6.0.7" src="https://img.shields.io/badge/Vite-6.0.7-646CFF?style=for-the-badge&amp;logo=vite&amp;logoColor=white" />
+  <img alt="Tailwind CSS 3.4.17" src="https://img.shields.io/badge/Tailwind_CSS-3.4.17-06B6D4?style=for-the-badge&amp;logo=tailwindcss&amp;logoColor=white" />
+  <img alt="Zustand 5.0.2" src="https://img.shields.io/badge/Zustand-5.0.2-443E38?style=for-the-badge" />
+</p>
 
-It is built for the familiar scope puzzle: “Add search, not a blog. Budget is ₹45,000.” The request can support search and exclude the blog, while a later unsupported budget edit is stopped by the evidence check.
+<p align="center"><strong>Testing &amp; Infrastructure</strong><br />
+  <img alt="Pytest 9.1.1" src="https://img.shields.io/badge/Pytest-9.1.1-0A9EDC?style=for-the-badge&amp;logo=pytest&amp;logoColor=white" />
+  <img alt="Vitest 2.1.8" src="https://img.shields.io/badge/Vitest-2.1.8-6E9F18?style=for-the-badge&amp;logo=vitest&amp;logoColor=white" />  <img alt="Playwright QA tooling" src="https://img.shields.io/badge/Playwright-QA_Only-2EAD33?style=for-the-badge&amp;logo=playwright&amp;logoColor=white" />
+  <img alt="Render hosted rules-only API" src="https://img.shields.io/badge/Render-Rules--only-0F172A?style=for-the-badge&amp;logo=render&amp;logoColor=46E3B7" />
+  <img alt="Vercel hosted frontend" src="https://img.shields.io/badge/Vercel-Frontend-000000?style=for-the-badge&amp;logo=vercel&amp;logoColor=white" />
+  <img alt="Ollama local optional" src="https://img.shields.io/badge/Ollama_Local_Optional-qwen2.5%3A1.5b-334155?style=for-the-badge&amp;logo=ollama&amp;logoColor=white" />
+</p>
 
-## 2. Jump into the product
+BriefReady turns a website request and its follow-up replies into an editable brief, a deliverables checklist, and up to five prioritized questions. Every grounded decision points back to the client’s words. Missing information stays **To be confirmed**, exclusions stay out of the task list, and a human reviewer decides what gets approved.
 
-| Open | What you’ll find |
-| --- | --- |
-| [Live BriefReady app](https://brief-ready-seven-snowy.vercel.app) | Paste a request, review evidence, resolve replies, and export. |
-| [Live API docs](https://brief-ready-ba7d.onrender.com/docs) | Inspect `GET /health`, `POST /review`, and `POST /check`. |
-| [Live health response](https://brief-ready-ba7d.onrender.com/health) | Rules readiness and hosted runtime status. |
-| [Architecture notes](docs/ARCHITECTURE.md) | Deterministic core, optional local inference, and frontend flow. |
+The hosted Render service runs the deterministic rules engine. Optional model enhancement runs locally when configured; model weights are not hosted with Render. Playwright is used for browser QA in the external QA workspace and is not a shipped app dependency.
 
-The hosted Render API is configured rules-only. Optional model enhancement runs locally when configured; model weights are not hosted with the Render service.
-
-## 3. Review in four stages
+## Review in four stages
 
 <p align="center">
   <picture>
@@ -45,60 +60,16 @@ The hosted Render API is configured rules-only. Optional model enhancement runs 
 3. **Resolve** shows reply history and conflicts, then asks a human to confirm grounded items before approval.
 4. **Export** keeps Approved Brief and Open Questions as separate copy actions. Open Questions can also open as a WhatsApp or email draft; BriefReady never sends messages.
 
-## 4. A reply can change the decision without erasing its history
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/conflict-lifecycle-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/conflict-lifecycle-light.svg" />
-    <img alt="R1 through R4 launch-date lifecycle, including conflict suspension, final resolution, and undo" src="./docs/assets/readme/conflict-lifecycle-light.svg" width="100%" />
-  </picture>
-</p>
-
-The sequence `Launch ASAP.` → `Go live on 12 May 2027.` → `Maybe 17 May instead.` keeps the tentative change attached to its source, shows both date quotes, and suspends the launch task. `Final date is 17 May 2027.` clears that conflict and restores the task for review; it does not approve the task. Deleting R4 reopens the R2/R3 conflict and revokes the launch approval while preserving unrelated page approval.
-
-The **Changes from this reply** strip makes opened or cleared conflicts and reopened approvals visible after each reply action.
-
-## 5. Follow the evidence through the system
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/architecture-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/architecture-light.svg" />
-    <img alt="Vercel frontend, HTTPS API, Render rules-only service, deterministic engine, and optional local enhancement" src="./docs/assets/readme/architecture-light.svg" width="100%" />
-  </picture>
-</p>
-
-The browser sends requests to the stateless FastAPI service over HTTPS. `GET /health` reports readiness, `POST /review` builds the evidence view, and `POST /check` validates edits and approvals. The deterministic Layer A engine handles extraction, exact-span verification, conflicts, and decision replay. Optional MiniLM, retrieval, and Ollama enhancements run locally and can fall back to rules and templates.
-
-## 6. Keep scope and privacy boundaries visible
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/trust-boundary-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/trust-boundary-light.svg" />
-    <img alt="Verified and guarded lanes separate approved work, exclusions, proposed scope, approval gates, and question drafts" src="./docs/assets/readme/trust-boundary-light.svg" width="100%" />
-  </picture>
-</p>
-
-- **Evidence stays attached.** API spans use Python Unicode code points; the frontend converts them to UTF-16 ranges for exact highlights.
-- **New scope stays proposed.** `UNAPPROVED_SCOPE_ADDITION` blocks unsupported additions from the approved checklist.
-- **Approval stays human.** `NEEDS_HUMAN_APPROVAL` requires an explicit reviewer action.
-- **Client text stays in the tab.** The frontend does not persist messages to browser storage. The backend has no client-message database and logs request metadata rather than bodies.
-- **Draft handoff stays a draft.** WhatsApp and email links contain Open Questions text, respect a 1,900-character URL limit, and open a draft without sending it.
-
-See [privacy and data handling](docs/PRIVACY.md) and the [HTTP and offset contract](docs/API_CONTRACT.md) for details.
-
-## 7. See the live review flow
+## See the live review flow
 
 Screenshots below were captured from the production Vercel app using synthetic demo requests.
 
 <p align="center">
-  <img alt="Stage 2 evidence review on desktop, with confirmed pages, unclear style and date, exclusions, missing fields, and questions" src="./docs/assets/screenshots/stage2-review-desktop.png" width="100%" />
+  <img alt="Stage 2 desktop evidence review, with confirmed pages, unclear style and date, exclusions, missing fields, and questions" src="./docs/assets/screenshots/stage2-review-desktop.png" width="100%" />
 </p>
 
 <p align="center">
-  <img alt="R4 reply audit showing the launch conflict cleared and awaiting human confirmation" src="./docs/assets/screenshots/r4-reply-audit.png" width="100%" />
+  <img alt="R4 reply audit showing the launch conflict cleared and awaiting human confirmation" src="./docs/assets/screenshots/r4-reply-audit.png" width="398" height="190" />
 </p>
 
 <p align="center">
@@ -109,7 +80,70 @@ Screenshots below were captured from the production Vercel app using synthetic d
   <img alt="Stage 4 export at 375-pixel mobile width" src="./docs/assets/screenshots/stage4-mobile-375.png" width="375" />
 </p>
 
-## 8. Run and verify locally
+## Follow the evidence through the system
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/architecture-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/architecture-light.svg" />
+    <img alt="Vercel frontend, HTTPS gateway, Render rules-only service, deterministic engine, and optional local enhancement" src="./docs/assets/readme/architecture-light.svg" width="100%" />
+  </picture>
+</p>
+
+| Runtime | Responsibility |
+| --- | --- |
+| Vercel frontend | React and Vite UI; tab-memory state through Zustand. |
+| HTTPS gateway | `GET /health`, `POST /review`, and `POST /check`; configured CORS origins. |
+| Render service | FastAPI rules-only mode with request body access logging disabled. |
+| Deterministic engine | Rules extraction, exact Unicode span verification, conflict handling, and decision replay. |
+| Optional local runtime | Lazy local MiniLM, retrieval, and Ollama enhancement with rules/template fallback. |
+
+## A reply can change the decision without erasing its history
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/conflict-lifecycle-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/conflict-lifecycle-light.svg" />
+    <img alt="R1 through R4 launch-date lifecycle, including conflict suspension, final resolution, and undo" src="./docs/assets/readme/conflict-lifecycle-light.svg" width="100%" />
+  </picture>
+</p>
+
+A tentative R3 date keeps both sources visible and suspends the launch task without disturbing unrelated approvals. An explicit R4 date clears the conflict and restores the task for review; it does not approve the task. Deleting R4 reopens the R2/R3 conflict and revokes the launch approval while preserving unrelated page approval.
+
+<details>
+  <summary><strong>Replay the R1–R4 decision lifecycle</strong></summary>
+
+`Launch ASAP.` → `Go live on 12 May 2027.` → `Maybe 17 May instead.` → `Final date is 17 May 2027.` → explicitly approve citing R4 → delete R4.
+
+The **Changes from this reply** strip reports opened or cleared conflicts and reopened approvals after reply actions.
+
+</details>
+
+## Keep scope and privacy boundaries visible
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/trust-boundary-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/trust-boundary-light.svg" />
+    <img alt="Verified and guarded lanes separate approved work, exclusions, proposed scope, approval gates, and question drafts" src="./docs/assets/readme/trust-boundary-light.svg" width="100%" />
+  </picture>
+</p>
+
+| Guardrail | What it means in the app |
+| --- | --- |
+| Evidence spans | The API uses Python Unicode code-point offsets; the frontend converts them to UTF-16 ranges for exact highlights. |
+| Proposed scope | `UNAPPROVED_SCOPE_ADDITION` blocks unsupported additions from the approved checklist. |
+| Human approval | `NEEDS_HUMAN_APPROVAL` requires an explicit reviewer action. |
+| Client text privacy | The frontend does not persist messages to browser storage. The backend has no client-message database and logs request metadata rather than bodies. |
+| Draft handoff | WhatsApp and email links contain Open Questions text, respect a 1,900-character URL limit, and open a draft without sending it. |
+
+See [privacy and data handling](docs/PRIVACY.md) and the [HTTP and offset contract](docs/API_CONTRACT.md) for details.
+
+## Scorecard and local quickstart
+
+The published evaluation reports 35/35 labeled fields recovered on the 15 development briefs, 100/100 supported edits accepted, and 100/100 changed controls blocked. The development set informed rule changes, so these figures are not an unbiased generalization benchmark. The release report did not rerun held-out cases; human-rated question quality and time saved remain unmeasured.
+
+At release commit `6ae1e39`, the verified suite had **124 backend tests** and **19 frontend tests** passing, and the frontend production build passed. These are release snapshot counts, not a new run against this documentation branch.
 
 <details>
   <summary><strong>Backend: install, verify, and run rules-only</strong></summary>
@@ -136,12 +170,7 @@ npm --prefix frontend run dev
 
 </details>
 
-At `6ae1e39`, the verified suite had **124 backend tests** and **19 frontend tests** passing; the frontend production build passed. The backend verification command also runs paired scope checks and the approval replay. The published evaluation snapshot remains labeled with its release commit and its caveats; it was not a fresh held-out evaluation.
-
-## 9. Project notes, docs, and contributors
-
-<details>
-  <summary><strong>Documentation map</strong></summary>
+## Project docs
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [API contract and offsets](docs/API_CONTRACT.md)
@@ -153,18 +182,4 @@ At `6ae1e39`, the verified suite had **124 backend tests** and **19 frontend tes
 - [Dependencies and disclosures](docs/DISCLOSURE.md)
 - [Verified contributions](docs/CONTRIBUTIONS.md)
 
-</details>
-
-<details>
-  <summary><strong>Evaluation snapshot and honest limits</strong></summary>
-
-The release evaluation in [`docs/EVALUATION.md`](docs/EVALUATION.md) reports 35/35 labeled fields recovered across its 15 development briefs and 100/100 supported edits accepted plus 100/100 changed controls blocked. The development set informed rule changes; those figures are not an unbiased generalization benchmark. The release report did not rerun held-out cases, and human-rated question quality and time saved remain unmeasured.
-
-</details>
-
-<details>
-  <summary><strong>Team and attribution</strong></summary>
-
-The current ownership and verified git-history notes are in [Contributions](docs/CONTRIBUTIONS.md). AI coding tools used during development are listed in [Disclosures](docs/DISCLOSURE.md).
-
-</details>
+Ownership and verified git-history notes are in [Contributions](docs/CONTRIBUTIONS.md). AI coding tools used during development are listed in [Disclosures](docs/DISCLOSURE.md).
