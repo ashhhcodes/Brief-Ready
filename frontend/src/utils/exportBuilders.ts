@@ -125,6 +125,41 @@ export function buildOpenQuestionsText(questions: QuestionItem[]): string {
   return lines.join('\n');
 }
 
+export type HandoffUrlResult =
+  | { ok: true; url: string }
+  | { ok: false; reason: 'empty' | 'too_long' };
+
+const MAX_HANDOFF_URL_LENGTH = 1900;
+
+function normalizeHandoffText(text: string): string {
+  return text.replace(/\r\n/g, '\n').trim();
+}
+
+function validateHandoffUrl(url: string, allowedPrefix: 'https://wa.me/' | 'mailto:'): HandoffUrlResult {
+  if (!url.startsWith(allowedPrefix)) return { ok: false, reason: 'empty' };
+  if (url.length > MAX_HANDOFF_URL_LENGTH) return { ok: false, reason: 'too_long' };
+  return { ok: true, url };
+}
+
+/** Build an app-opening draft URL from Open Questions export text only. */
+export function buildWhatsAppDraftUrl(questionsText: string): HandoffUrlResult {
+  const text = normalizeHandoffText(questionsText);
+  if (!text) return { ok: false, reason: 'empty' };
+  return validateHandoffUrl(`https://wa.me/?text=${encodeURIComponent(text)}`, 'https://wa.me/');
+}
+
+/** Build an email draft URL from Open Questions export text only. */
+export function buildEmailDraftUrl(
+  questionsText: string,
+  subject = 'Quick questions to confirm your website brief'
+): HandoffUrlResult {
+  const text = normalizeHandoffText(questionsText);
+  if (!text) return { ok: false, reason: 'empty' };
+  const safeSubject = normalizeHandoffText(subject) || 'Quick questions to confirm your website brief';
+  const url = `mailto:?subject=${encodeURIComponent(safeSubject)}&body=${encodeURIComponent(text)}`;
+  return validateHandoffUrl(url, 'mailto:');
+}
+
 /**
  * Safe helper to evaluate whether a /check response permits human approval.
  * A passing /check can still include NEEDS_HUMAN_APPROVAL (warn) — never auto-approve!
