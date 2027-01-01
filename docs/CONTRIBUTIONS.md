@@ -21,10 +21,10 @@ Ownership and contributions below reflect actual git history and branch records,
   - Authored `docs/BACKEND_RELEASE.md`, `docs/RESEARCH.md` (20-paper review), and recorded release artifacts under `eval/results/release/`.
 
 ## Pending / To Be Assigned Before Final Submission
-- **Frontend deployment (Vercel):** `[TBD — assign owner]`
-- **Backend hosted rules-only deployment (Render/Railway; set `BRIEFREADY_ALLOWED_ORIGINS`):** `[TBD — assign owner]`
-- **3-minute Round 2 demo video recording:** `[TBD — assign owner]`
-- **Pitch deck final check & judge Q&A sheet:** `[TBD — assign owner]`
+- **Frontend deployment (Vercel):** Ashish Maurya
+- **Backend hosted rules-only deployment (Render/Railway; set `BRIEFREADY_ALLOWED_ORIGINS`):** Ashish Maurya
+- **3-minute Round 2 demo video recording:** Ashish Maurya
+- **Pitch deck final check & judge Q&A sheet:** Ashish Maurya
 
 ## Post-Release Git History Through `e1038ca`
 
