@@ -12,3 +12,7 @@
 4. **PDF & formatted client export:** Add printable/PDF brief export alongside existing Copy, `.md`, and `.json` exports while preserving the strict Approved vs. Excluded vs. Pending separation.
 5. **Hindi–English (Hinglish) brief support:** Expand clause splitting, negation/condition cues, and multilingual embeddings so Indian freelancers working with bilingual WhatsApp/email client threads get accurate span-grounded extraction.
 6. **Unmatched paraphrase dataset:** Add genuinely paraphrased unseen briefs so `rules_ml` exercises `all-MiniLM-L6-v2` matching beyond deterministic rules (addressing the `ml_candidates = 0` caveat on the current 15 dev cases).
+
+## Phase 2: Native Multilingual Parsing
+
+The shipped API already defines `offset_unit: "unicode_code_point"`, which provides a stable basis for multilingual source spans. Phase 2 can extend clause splitting, negation and condition handling, and field extraction to native multilingual parsing instead of relying on English-only rules or translation. Candidate follow-on work includes optional hosted/local model ensembles behind explicit privacy and fallback controls, plus team workspaces for shared review and handoff. These are roadmap items, not current product capabilities.

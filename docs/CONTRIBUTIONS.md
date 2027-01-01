@@ -1,6 +1,6 @@
 # BriefReady Team Contributions
 
-Ownership and contributions below reflect actual git history and branch records (latest checked commit: `4afb8cc` on `feat/frontend`, branched from `main` at `499c4ef`).
+Ownership and contributions below reflect actual git history and branch records, using release baseline `e1038ca` on `main`.
 
 ## Ashish Maurya
 - **Initial scaffold & Layer A baseline (10 commits, `fc1e15e` → `f9cc6e0`):**
@@ -25,3 +25,13 @@ Ownership and contributions below reflect actual git history and branch records 
 - **Backend hosted rules-only deployment (Render/Railway; set `BRIEFREADY_ALLOWED_ORIGINS`):** `[TBD — assign owner]`
 - **3-minute Round 2 demo video recording:** `[TBD — assign owner]`
 - **Pitch deck final check & judge Q&A sheet:** `[TBD — assign owner]`
+
+## Post-Release Git History Through `e1038ca`
+
+The following entries map to commits present in the repository log; they record project work and do not change the pending owner assignments above.
+
+- **CORS deployment configuration (`e4d1095`):** added `BRIEFREADY_ALLOWED_ORIGINS` support and its configuration tests.
+- **R4 final-date conflict resolution (`7cafdcb`, merge `7d9b0d9`):** accepted explicit final launch-date replies and added the decision replay regression coverage.
+- **WhatsApp/Email handoff and reply audit (`19fefcf`, `d195849`, merge `6ae1e39`):** added safe Open Questions draft helpers, reply-diff summaries, and the corresponding Stage 2/Stage 4 UI.
+- **Interactive README and visuals (`0a27f6b`, merge `7efae79`, `b5adf96`, `188395b`, merge `07cb269`):** added and polished ten dual-theme SVGs, production screenshots, and the tech-stack badge strip.
+- **Finals frontend upgrade (`725daf5`, `2531f12`, `cf7a815`, merge `e1038ca`):** added the seven frontend features documented in the README, with no backend changes or new npm dependencies.

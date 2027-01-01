@@ -44,3 +44,19 @@ Warmup timings measured **separately** outside timed request arrays:
 4. **Probes share tagging policy:** The 20 authored retrieval probes were written under the same decision-state tagging policy used by the state filter, so `state_bm25` and `state_hybrid` both scored `20/20` on the first result.
 5. **No blind human trial yet:** Human-rated question clarity, reviewer trust, and time saved on real freelance briefs remain unmeasured.
 6. **Hardware variance:** CPU latency depends on local laptop hardware and concurrent load; rerun `eval/run_eval.py` on the demo machine before presenting live timings.
+
+## Current Product Verification (`main` at `e1038ca`, 2027-01-01)
+
+This is a current software verification snapshot, not a new evaluation run. The `499c4ef` evaluation tables and their limitations above are preserved verbatim, and no evaluation JSON files were changed.
+
+| Verification | Result |
+| --- | --- |
+| Backend pytest | **124/124** (121 baseline + 2 CORS + 1 R4 regression) |
+| Paired scope replay | **20/20** valid scope pairs; **100/100** edits blocked |
+| Approval replay | **6/6** steps |
+| Frontend Vitest | **34/34** across 9 files; production build passed |
+| Local headless Chromium | **38/38** Finals sprint assertions; zero console/page/network errors |
+| Live production smoke | **5/5** suites; **15/15** Render API calls returned HTTP 200; zero console/CORS errors |
+| Live health | **668 ms**, `rules_ready: true`, `ml_available: false`, `ollama_reachable: false`, `offset_unit: "unicode_code_point"`, version `0.2.0` |
+
+No new held-out evaluation, blind freelancer trial, or human-rated question-quality result is claimed here.

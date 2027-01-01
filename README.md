@@ -45,6 +45,40 @@ BriefReady turns a website request and its follow-up replies into an editable br
 
 The hosted Render service runs the deterministic rules engine. Optional model enhancement runs locally when configured; model weights are not hosted with Render. Playwright is used for browser QA in the external QA workspace and is not a shipped app dependency.
 
+Render's free tier may sleep between visits. Allow up to 90 seconds for the first health request to wake the service; the production smoke check on `e1038ca` returned `/health` in 668 ms.
+
+### Finals Frontend Features
+
+| Feature | What reviewers can try |
+| --- | --- |
+| Client-side voice dictation | Web Speech API accents `en-IN`, `en-US`, and `en-GB`; dictation only appends to the editable draft and never submits. Unsupported browsers show a typing fallback. |
+| Non-Latin script notice | Calls out scripts outside the current English audit path while ignoring emoji and ordinary Latin accents; Unicode code-point offsets remain the contract. |
+| Judge playground | Three scenario cards, a guided R1–R4 reply stepper, and **Try breaking the scope guard** for a live `/check` demonstration. |
+| Brief readiness and question impact | Live counts and priority/reason tags derived from review, approval, conflict, and proposed-item state. |
+| Client-ready deliverables | Separate approved Markdown download and print sign-off sheet; proposed work and open questions stay out of the approved brief. |
+| Local draft save and resume | Versioned `.briefready.json` export/import with a 1 MB limit; imported approvals are untrusted and trigger fresh review. |
+| Quote navigation | Selecting evidence scrolls to the exact quote, shows its source label, and briefly pulses the match. |
+
+### Current verification (`main` at `e1038ca`)
+
+<p align="center">
+  <img alt="Backend tests 124/124" src="https://img.shields.io/badge/Pytest-124%2F124-0A9EDC?style=for-the-badge&amp;logo=pytest&amp;logoColor=white" />
+  <img alt="Frontend tests 34/34" src="https://img.shields.io/badge/Vitest-34%2F34-6E9F18?style=for-the-badge&amp;logo=vitest&amp;logoColor=white" />
+  <img alt="Local Chromium assertions 38/38" src="https://img.shields.io/badge/Local_Chromium-38%2F38-2EAD33?style=for-the-badge&amp;logo=playwright&amp;logoColor=white" />
+  <img alt="Live production smoke suites 5/5" src="https://img.shields.io/badge/Live_Smoke-5%2F5-0F766E?style=for-the-badge" />
+</p>
+
+| Check | Result |
+| --- | --- |
+| Backend pytest | **124/124** (121 baseline tests, 2 CORS tests, and 1 R4 regression test) |
+| Paired scope replay | **20/20** valid scope pairs; **100/100** unsupported edits blocked |
+| Approval replay | **6/6** steps |
+| Frontend Vitest | **34/34** across 9 files; TypeScript and Vite production build passed |
+| Local headless Chromium | **38/38** assertions; zero console, page, or network errors |
+| Live production smoke on `e1038ca` | **5/5** suites; **15/15** API calls to Render returned HTTP 200; `/health` took **668 ms**; zero console or CORS errors |
+
+The hosted backend reports `rules_ready: true`, `ml_available: false`, and `ollama_reachable: false`. The live deployment is rules-only; Ollama weights are not hosted on Render.
+
 ## Review in four stages
 
 <p align="center">
@@ -143,7 +177,7 @@ See [privacy and data handling](docs/PRIVACY.md) and the [HTTP and offset contra
 
 The published evaluation reports 35/35 labeled fields recovered on the 15 development briefs, 100/100 supported edits accepted, and 100/100 changed controls blocked. The development set informed rule changes, so these figures are not an unbiased generalization benchmark. The release report did not rerun held-out cases; human-rated question quality and time saved remain unmeasured.
 
-At release commit `6ae1e39`, the verified suite had **124 backend tests** and **19 frontend tests** passing, and the frontend production build passed. These are release snapshot counts, not a new run against this documentation branch.
+At release commit `6ae1e39`, the verified suite had **124 backend tests** and **19 frontend tests** passing, and the frontend production build passed. These are release snapshot counts, not a new run against this documentation branch. The newer `e1038ca` results are listed above; the `499c4ef` evaluation baseline remains unchanged.
 
 <details>
   <summary><strong>Backend: install, verify, and run rules-only</strong></summary>
