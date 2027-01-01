@@ -1,6 +1,7 @@
-import { Ban, Check, Copy, Download, FileJson, FileText, Mail, MessageSquare, Send } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Ban, Check, Copy, Download, FileJson, FileText, Mail, MessageSquare, Printer, Save, Send, Upload } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
 import { useBriefStore } from '../store/useBriefStore';
+import { FIELD_LABELS } from '../types/api';
 import {
   buildApprovedBriefText,
   buildEmailDraftUrl,
@@ -9,7 +10,10 @@ import {
   isApprovalExportEligible,
 } from '../utils/exportBuilders';
 import { ManualCopyModal } from './ManualCopyModal';
+import { ReadinessMeter } from './ReadinessMeter';
 import { StatusPill } from './StatusPill';
+import { buildClientApprovedMarkdown } from '../utils/clientExports';
+import { createDraftSnapshot, parseDraftText } from '../utils/draftStorage';
 
 function triggerDownload(filename: string, content: string, mime: string) {
   const blob = new Blob([content], { type: mime });
@@ -27,6 +31,9 @@ export function Stage4Export() {
   const approvals = useBriefStore((s) => s.approvals);
   const proposedItems = useBriefStore((s) => s.proposedItems);
   const manualEdits = useBriefStore((s) => s.manualEdits);
+  const originalText = useBriefStore((s) => s.originalText);
+  const replies = useBriefStore((s) => s.replies);
+  const restoreDraft = useBriefStore((s) => s.restoreDraft);
   const setManualEdit = useBriefStore((s) => s.setManualEdit);
   const clearManualEdit = useBriefStore((s) => s.clearManualEdit);
 
@@ -36,6 +43,8 @@ export function Stage4Export() {
     title: string;
     text: string;
   }>({ open: false, title: '', text: '' });
+  const [draftError, setDraftError] = useState<string | null>(null);
+  const draftFileRef = useRef<HTMLInputElement>(null);
 
   const exportData = useMemo(() => {
     if (!reviewResult) return null;
@@ -107,8 +116,31 @@ export function Stage4Export() {
     2
   );
 
+  const approvedMarkdown = buildClientApprovedMarkdown(exportData.approvedItems, exportData.exclusions, reviewResult.evidence);
+  const draftPayload = createDraftSnapshot({
+    originalBrief: originalText,
+    replies,
+    manualEdits,
+    proposedItems,
+    approvals: Object.values(approvals),
+  });
+
+  const loadDraftFile = async (file: File | undefined) => {
+    if (!file) return;
+    setDraftError(null);
+    try {
+      if (file.size > 1_000_000) throw new Error('Draft file is larger than 1 MB.');
+      await restoreDraft(parseDraftText(await file.text()));
+    } catch (err) {
+      setDraftError(err instanceof Error ? err.message : 'Could not load this draft.');
+    } finally {
+      if (draftFileRef.current) draftFileRef.current.value = '';
+    }
+  };
+
   return (
-    <section className="stage-fade mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+    <>
+    <section className="stage-fade screen-export mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-navy">Export brief &amp; questions</h1>
@@ -206,11 +238,11 @@ export function Stage4Export() {
 
           <button
             type="button"
-            onClick={() => triggerDownload(`briefready-rev${revision}.md`, exportData.briefText, 'text/markdown')}
+            onClick={() => triggerDownload('briefready-approved-brief.md', approvedMarkdown, 'text/markdown;charset=utf-8')}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            .md
+            Download Approved Brief (.md)
           </button>
           <button
             type="button"
@@ -220,8 +252,22 @@ export function Stage4Export() {
             <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
             .json
           </button>
+          <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-900 hover:bg-indigo-100 focus-visible:ring-2 focus-visible:ring-indigoBrand">
+            <Printer className="h-3.5 w-3.5" aria-hidden="true" /> Print / Save Sign-Off PDF
+          </button>
+          <button type="button" onClick={() => triggerDownload('briefready-draft.json', JSON.stringify(draftPayload, null, 2), 'application/json;charset=utf-8')} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigoBrand">
+            <Save className="h-3.5 w-3.5" aria-hidden="true" /> Save Draft (.json)
+          </button>
+          <button type="button" onClick={() => draftFileRef.current?.click()} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigoBrand">
+            <Upload className="h-3.5 w-3.5" aria-hidden="true" /> Load Draft (.json)
+          </button>
+          <input ref={draftFileRef} type="file" accept="application/json,.json" className="hidden" aria-label="Choose BriefReady draft file" onChange={(event) => void loadDraftFile(event.currentTarget.files?.[0])} />
+          <p className="basis-full text-[11px] text-slate-500">Saved on your device only — zero cloud storage.</p>
         </div>
       </div>
+
+      {draftError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">{draftError}</p>}
+      <ReadinessMeter review={reviewResult} approvals={approvals} proposedItems={proposedItems} compact />
 
       <div className="grid gap-5 lg:grid-cols-2">
         {/* Approved Checklist + Exclusions + Pending */}
@@ -328,6 +374,9 @@ export function Stage4Export() {
             <pre className="whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs leading-5 text-navy">
               {exportData.questionsText}
             </pre>
+            <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Question impact metadata">
+              {reviewResult.questions.map((question) => <span key={question.id} className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-1 text-[10px] font-medium text-indigo-900">{FIELD_LABELS[question.field_id] ?? question.field_id} · Priority {question.priority} · {question.reason}</span>)}
+            </div>
           </div>
         </div>
       </div>
@@ -339,5 +388,33 @@ export function Stage4Export() {
         onClose={() => setFallbackModal((prev) => ({ ...prev, open: false }))}
       />
     </section>
+    <section className="print-signoff" aria-label="Client sign-off brief">
+      <header className="border-b-2 border-slate-900 pb-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">BriefReady · Client review copy</p>
+        <h1 className="mt-2 text-3xl font-bold text-slate-950">BriefReady — Scope Confirmation Brief</h1>
+        <p className="mt-2 text-sm text-slate-600">Generated {new Date().toLocaleString()}</p>
+      </header>
+      <section className="mt-7">
+        <h2 className="border-b border-slate-300 pb-2 text-lg font-semibold">Verified approved requirements</h2>
+        {exportData.approvedItems.length ? <ul className="mt-3 space-y-4">{exportData.approvedItems.map((item) => <li key={item.itemId} className="break-inside-avoid">
+          <p className="font-semibold text-slate-950">{item.text}</p>
+          {item.evidenceIds.map((id) => {
+            const evidence = reviewResult.evidence.find((record) => record.id === id);
+            return evidence?.quote ? <blockquote key={id} className="mt-1 border-l-2 border-indigo-500 pl-3 text-sm text-slate-700">“{evidence.quote}” <span className="font-medium">— {evidence.source_label ?? (evidence.source_index === 0 ? 'Original' : `R${evidence.source_index}`)}</span></blockquote> : null;
+          })}
+        </li>)}</ul> : <p className="mt-3 text-sm text-slate-600">No requirements have been explicitly approved yet.</p>}
+      </section>
+      <section className="mt-7 break-inside-avoid rounded border-2 border-slate-400 p-4">
+        <h2 className="text-lg font-semibold">Excluded Scope</h2>
+        {exportData.exclusions.length ? <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{exportData.exclusions.map((item) => <li key={item.id}>{item.value || item.quote} — “{item.quote}”</li>)}</ul> : <p className="mt-2 text-sm">No explicit exclusions recorded.</p>}
+      </section>
+      <section className="mt-10 break-inside-avoid text-sm text-slate-900">
+        <p>Client name: <span className="inline-block w-64 border-b border-slate-700" /></p>
+        <p className="mt-7">Client signature: <span className="inline-block w-64 border-b border-slate-700" /></p>
+        <p className="mt-7">Date: <span className="inline-block w-40 border-b border-slate-700" /></p>
+      </section>
+      <footer className="mt-10 border-t border-slate-300 pt-3 text-xs text-slate-600">Human-verified export · deterministic rules-only audit · evidence offsets use unicode_code_point. Review all quotes before signing.</footer>
+    </section>
+    </>
   );
 }

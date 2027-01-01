@@ -16,6 +16,7 @@ import {
   type ProposedItem,
 } from '../utils/exportBuilders';
 import { buildReplyDiffSummary, type ReplyDiffSummary } from '../utils/replyDiff';
+import type { BriefReadyDraft } from '../utils/draftStorage';
 
 export type StageId = 1 | 2 | 3 | 4;
 
@@ -69,6 +70,7 @@ export interface BriefStoreState {
   drawerOpen: boolean;
   pendingApprovalPrompt: PendingConfirmationPrompt | null;
   lastReplySummary: ReplyDiffSummary | null;
+  draftNotice: string | null;
 
   // Actions
   setStage: (stage: StageId) => void;
@@ -80,6 +82,7 @@ export interface BriefStoreState {
   dismissApprovalPrompt: () => void;
   checkBackendHealth: () => Promise<void>;
   loadExample: (originalText: string, replies: ReplyInput[]) => void;
+  restoreDraft: (draft: BriefReadyDraft) => Promise<void>;
   analyzeRequest: (opts?: { bumpRevision?: boolean; affectedSourceIndices?: number[] }) => Promise<void>;
   addReply: (text: string) => Promise<void>;
   updateReply: (index: number, text: string) => Promise<void>;
@@ -206,6 +209,7 @@ export const useBriefStore = create<BriefStoreState>((set, get) => ({
   drawerOpen: false,
   pendingApprovalPrompt: null,
   lastReplySummary: null,
+  draftNotice: null,
 
   setStage: (stage) => set({ stage }),
   setOriginalText: (originalText) => set({ originalText }),
@@ -229,12 +233,62 @@ export const useBriefStore = create<BriefStoreState>((set, get) => ({
     activeReviewAbort?.abort();
     activeFullAbort?.abort();
     set({
+      stage: 1,
+      requestId: createRequestId('demo'),
+      revision: 0,
       originalText,
       replies: replies.map((r, i) => ({ label: `R${i + 1}`, text: r.text })),
+      reviewResult: null,
+      isLoading: false,
+      fullUpgradePending: false,
+      fullUpgradeNote: null,
+      manualEdits: {},
+      approvals: {},
+      proposedItems: [],
+      conflictResolutions: {},
+      lastCheckResponse: null,
+      lastLatencyMs: null,
       activeHighlight: null,
       error: null,
       lastReplySummary: null,
+      draftNotice: null,
+      pendingApprovalPrompt: null,
     });
+  },
+
+  restoreDraft: async (draft) => {
+    activeReviewAbort?.abort();
+    activeFullAbort?.abort();
+    const approvalCount = draft.approvals.length;
+    // Approval snapshots are untrusted input: preserve no active approval state.
+    const safeManualEdits = Object.fromEntries(
+      Object.entries(draft.manualEdits).filter(([key]) => key !== '__approved_brief__')
+    );
+    set({
+      stage: 1,
+      requestId: createRequestId('draft'),
+      revision: 0,
+      originalText: draft.originalBrief,
+      replies: draft.replies.map((reply, index) => ({ label: `R${index + 1}`, text: reply.text })),
+      reviewResult: null,
+      fullUpgradePending: false,
+      fullUpgradeNote: null,
+      manualEdits: safeManualEdits,
+      approvals: {},
+      proposedItems: draft.proposedItems.map((item) => ({ ...item, validationState: 'proposed', findings: [] })),
+      conflictResolutions: {},
+      lastCheckResponse: null,
+      lastLatencyMs: null,
+      activeHighlight: null,
+      isLoading: false,
+      error: null,
+      pendingApprovalPrompt: null,
+      lastReplySummary: null,
+      draftNotice: approvalCount > 0
+        ? `${approvalCount} saved approval snapshot${approvalCount === 1 ? '' : 's'} were not trusted or restored. Fresh review is running; verify each quote and explicitly approve again.`
+        : 'Draft loaded on this device. Fresh review is running before restored items can be reviewed.',
+    });
+    await get().analyzeRequest({ bumpRevision: false });
   },
 
   applyReviewResponse: (resp) => {
@@ -741,6 +795,7 @@ export const useBriefStore = create<BriefStoreState>((set, get) => ({
       error: null,
       pendingApprovalPrompt: null,
       lastReplySummary: null,
+      draftNotice: null,
     });
   },
 }));

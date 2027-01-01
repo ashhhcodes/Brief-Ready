@@ -41,3 +41,30 @@
     animation: none !important;
   }
 }
+
+.quote-highlight-pulse {
+  animation: quotePulse 1.5s ease-out;
+}
+
+@keyframes quotePulse {
+  0%, 100% { background-color: #fde68a; box-shadow: 0 0 0 0 rgb(245 158 11 / 0%); }
+  25%, 55% { background-color: #fbbf24; box-shadow: 0 0 0 5px rgb(245 158 11 / 18%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quote-highlight-pulse { animation: none; }
+}
+
+.print-signoff { display: none; }
+
+@media print {
+  @page { size: letter; margin: 0.7in; }
+  html, body, #root { background: #fff !important; color: #111827 !important; }
+  .no-print, .screen-export { display: none !important; }
+  .print-signoff { display: block !important; max-width: none !important; margin: 0 !important; padding: 0 !important; color: #111827 !important; font-family: Arial, sans-serif; font-size: 11pt; }
+  .print-signoff h1 { font-size: 23pt; }
+  .print-signoff h2 { font-size: 14pt; }
+  .print-signoff section { page-break-inside: avoid; }
+  .print-signoff footer { position: fixed; bottom: -0.35in; left: 0; right: 0; text-align: center; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
