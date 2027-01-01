@@ -1,7 +1,9 @@
 import { ArrowRight, Loader2, Lock, RefreshCw, Sparkles, Wrench } from 'lucide-react';
 import { DEMO_EXAMPLES } from '../data/examples';
 import { useBriefStore } from '../store/useBriefStore';
+import { hasSubstantiveNonLatinScript, NON_LATIN_NOTICE } from '../utils/scriptGuard';
 import { StatusPill } from './StatusPill';
+import { VoiceInputButton } from './VoiceInputButton';
 
 export function Stage1Paste() {
   const originalText = useBriefStore((s) => s.originalText);
@@ -49,8 +51,10 @@ export function Stage1Paste() {
           value={originalText}
           onChange={(e) => setOriginalText(e.target.value)}
           placeholder="Paste the client's email, DM, or project brief here..."
-          className="w-full rounded-lg border border-slate-300 bg-slate-50/50 p-3.5 text-sm leading-6 text-navy placeholder:text-slate-400 focus:border-indigoBrand focus:bg-white"
+          className="w-full rounded-lg border border-slate-300 bg-slate-50/50 p-3.5 text-sm leading-6 text-navy placeholder:text-slate-400 focus:border-indigoBrand focus:bg-white focus-visible:ring-2 focus-visible:ring-indigoBrand"
         />
+        <div className="mt-2"><VoiceInputButton label="Brief voice input" value={originalText} onChange={setOriginalText} /></div>
+        {hasSubstantiveNonLatinScript(originalText) && <p role="status" className="mt-2 rounded-md border border-sky-200 bg-sky-50 p-2.5 text-xs leading-5 text-sky-950">{NON_LATIN_NOTICE}</p>}
 
         {replies.length > 0 && (
           <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
