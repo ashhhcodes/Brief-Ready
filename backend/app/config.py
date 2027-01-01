@@ -71,6 +71,8 @@ CANONICAL_FIELDS: List[str] = [
 ]
 
 FIELD_LABELS: Dict[str, str] = {
+    "acceptance_criteria": "Definition of done",
+    "manual_review": "Unmapped statements",
     "pages": "Pages & Sitemap",
     "features": "Functional Features",
     "exclusions": "Exclusions / Out of Scope",
