@@ -31,13 +31,29 @@ OLLAMA_MODEL = os.getenv("BRIEFREADY_OLLAMA_MODEL", "qwen2.5:1.5b-instruct")
 OLLAMA_TIMEOUT_SECONDS = float(os.getenv("BRIEFREADY_OLLAMA_TIMEOUT", "5.0"))
 OLLAMA_HEALTH_TIMEOUT_SECONDS = 0.5
 
-# CORS origins for local Vite dev server (Asrar's frontend)
-ALLOWED_CORS_ORIGINS: List[str] = [
+# CORS origins for local Vite dev server and optional hosted frontend via env var
+_DEFAULT_CORS_ORIGINS: List[str] = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "http://localhost:4173",
     "http://127.0.0.1:4173",
 ]
+
+
+def _parse_allowed_cors_origins(raw: str | None) -> List[str]:
+    if not raw:
+        return list(_DEFAULT_CORS_ORIGINS)
+    parsed = [
+        origin.strip().rstrip("/")
+        for origin in raw.split(",")
+        if origin.strip() and origin.strip().rstrip("/") != "*"
+    ]
+    return parsed if parsed else list(_DEFAULT_CORS_ORIGINS)
+
+
+ALLOWED_CORS_ORIGINS: List[str] = _parse_allowed_cors_origins(
+    os.getenv("BRIEFREADY_ALLOWED_ORIGINS")
+)
 
 # Canonical brief fields in display order
 CANONICAL_FIELDS: List[str] = [
