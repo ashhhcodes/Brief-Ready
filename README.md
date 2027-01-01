@@ -1,96 +1,170 @@
-# BriefReady
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/hero-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/hero-light.svg" />
+    <img alt="BriefReady — quote-backed, human-approved scope review" src="./docs/assets/readme/hero-light.svg" width="100%" />
+  </picture>
+</p>
 
-BriefReady turns an English website request and its follow-up messages into an editable brief, a deliverables checklist and up to five questions for the client. Reviewers can trace each decision back to the words that support it.
+<p align="center">
+  <a href="https://brief-ready-seven-snowy.vercel.app">Open the live app</a> ·
+  <a href="https://brief-ready-ba7d.onrender.com/docs">Explore the API</a> ·
+  <a href="https://brief-ready-ba7d.onrender.com/health">Check backend health</a> ·
+  <a href="https://github.com/ashhhcodes/Brief-Ready">Source repository</a>
+</p>
 
-> Add search, not a blog. Budget is ₹45,000.
+## 1. Turn messy client messages into a reviewable brief
 
-BriefReady puts search on the checklist and records the blog as excluded. If a reviewer changes the budget to ₹4,50,000 while keeping the original citation, the backend blocks that edit. A new client reply can reopen a decision without discarding unrelated work.
+BriefReady takes an English website request and its follow-up replies, then builds an editable brief, a deliverables checklist, and up to five prioritized client questions. Each grounded decision points back to an exact quote. Missing information stays **To be confirmed**; exclusions stay outside the checklist; a reviewer decides what gets approved.
 
-## Run the backend
+It is built for the familiar scope puzzle: “Add search, not a blog. Budget is ₹45,000.” The request can support search and exclude the blog, while a later unsupported budget edit is stopped by the evidence check.
 
-From the repository root with Python 3.11 and an activated virtual environment, run:
+## 2. Jump into the product
 
-```sh
+| Open | What you’ll find |
+| --- | --- |
+| [Live BriefReady app](https://brief-ready-seven-snowy.vercel.app) | Paste a request, review evidence, resolve replies, and export. |
+| [Live API docs](https://brief-ready-ba7d.onrender.com/docs) | Inspect `GET /health`, `POST /review`, and `POST /check`. |
+| [Live health response](https://brief-ready-ba7d.onrender.com/health) | Rules readiness and hosted runtime status. |
+| [Architecture notes](docs/ARCHITECTURE.md) | Deterministic core, optional local inference, and frontend flow. |
+
+The hosted Render API is configured rules-only. Optional model enhancement runs locally when configured; model weights are not hosted with the Render service.
+
+## 3. Review in four stages
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/workflow-pipeline-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/workflow-pipeline-light.svg" />
+    <img alt="Four stages: paste a brief, audit evidence, resolve replies, and separate exports" src="./docs/assets/readme/workflow-pipeline-light.svg" width="100%" />
+  </picture>
+</p>
+
+1. **Paste Request** preserves the client’s words and starts with the offline rules engine.
+2. **Review** groups confirmed, unclear, missing, and excluded evidence. Select an evidence row to highlight its exact Unicode substring.
+3. **Resolve** shows reply history and conflicts, then asks a human to confirm grounded items before approval.
+4. **Export** keeps Approved Brief and Open Questions as separate copy actions. Open Questions can also open as a WhatsApp or email draft; BriefReady never sends messages.
+
+## 4. A reply can change the decision without erasing its history
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/conflict-lifecycle-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/conflict-lifecycle-light.svg" />
+    <img alt="R1 through R4 launch-date lifecycle, including conflict suspension, final resolution, and undo" src="./docs/assets/readme/conflict-lifecycle-light.svg" width="100%" />
+  </picture>
+</p>
+
+The sequence `Launch ASAP.` → `Go live on 12 May 2027.` → `Maybe 17 May instead.` keeps the tentative change attached to its source, shows both date quotes, and suspends the launch task. `Final date is 17 May 2027.` clears that conflict and restores the task for review; it does not approve the task. Deleting R4 reopens the R2/R3 conflict and revokes the launch approval while preserving unrelated page approval.
+
+The **Changes from this reply** strip makes opened or cleared conflicts and reopened approvals visible after each reply action.
+
+## 5. Follow the evidence through the system
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/architecture-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/architecture-light.svg" />
+    <img alt="Vercel frontend, HTTPS API, Render rules-only service, deterministic engine, and optional local enhancement" src="./docs/assets/readme/architecture-light.svg" width="100%" />
+  </picture>
+</p>
+
+The browser sends requests to the stateless FastAPI service over HTTPS. `GET /health` reports readiness, `POST /review` builds the evidence view, and `POST /check` validates edits and approvals. The deterministic Layer A engine handles extraction, exact-span verification, conflicts, and decision replay. Optional MiniLM, retrieval, and Ollama enhancements run locally and can fall back to rules and templates.
+
+## 6. Keep scope and privacy boundaries visible
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/trust-boundary-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/trust-boundary-light.svg" />
+    <img alt="Verified and guarded lanes separate approved work, exclusions, proposed scope, approval gates, and question drafts" src="./docs/assets/readme/trust-boundary-light.svg" width="100%" />
+  </picture>
+</p>
+
+- **Evidence stays attached.** API spans use Python Unicode code points; the frontend converts them to UTF-16 ranges for exact highlights.
+- **New scope stays proposed.** `UNAPPROVED_SCOPE_ADDITION` blocks unsupported additions from the approved checklist.
+- **Approval stays human.** `NEEDS_HUMAN_APPROVAL` requires an explicit reviewer action.
+- **Client text stays in the tab.** The frontend does not persist messages to browser storage. The backend has no client-message database and logs request metadata rather than bodies.
+- **Draft handoff stays a draft.** WhatsApp and email links contain Open Questions text, respect a 1,900-character URL limit, and open a draft without sending it.
+
+See [privacy and data handling](docs/PRIVACY.md) and the [HTTP and offset contract](docs/API_CONTRACT.md) for details.
+
+## 7. See the live review flow
+
+Screenshots below were captured from the production Vercel app using synthetic demo requests.
+
+<p align="center">
+  <img alt="Stage 2 evidence review on desktop, with confirmed pages, unclear style and date, exclusions, missing fields, and questions" src="./docs/assets/screenshots/stage2-review-desktop.png" width="100%" />
+</p>
+
+<p align="center">
+  <img alt="R4 reply audit showing the launch conflict cleared and awaiting human confirmation" src="./docs/assets/screenshots/r4-reply-audit.png" width="100%" />
+</p>
+
+<p align="center">
+  <img alt="Stage 4 desktop export with separate copy actions and WhatsApp and email draft links" src="./docs/assets/screenshots/stage4-handoff-desktop.png" width="100%" />
+</p>
+
+<p align="center">
+  <img alt="Stage 4 export at 375-pixel mobile width" src="./docs/assets/screenshots/stage4-mobile-375.png" width="375" />
+</p>
+
+## 8. Run and verify locally
+
+<details>
+  <summary><strong>Backend: install, verify, and run rules-only</strong></summary>
+
+From the repository root with Python 3.11 and a virtual environment:
+
+```powershell
 python -m pip install -r backend/requirements-lock.txt
-python -m backend.launch --verify
-python -m backend.launch --rules-only
+.\.venv\Scripts\python.exe -m backend.launch --verify
+.\.venv\Scripts\python.exe -m backend.launch --rules-only
 ```
 
-Open [the interactive API](http://127.0.0.1:8000/docs). Try this body in `POST /review`:
+</details>
 
-```json
-{
-  "request_id": "demo-1",
-  "revision": 2,
-  "original_text": "Add search, not a blog. Budget is ₹45,000.",
-  "replies": ["Maybe add a contact form."],
-  "mode": "rules_only"
-}
+<details>
+  <summary><strong>Frontend: install, test, and build</strong></summary>
+
+```powershell
+npm --prefix frontend ci
+npm --prefix frontend test
+npm --prefix frontend run build
+npm --prefix frontend run dev
 ```
 
-For local AI, follow the [model setup and live checks](docs/BACKEND_RELEASE.md), start with `python -m backend.launch --warmup` and request `full`. The core installation works without model weights.
+</details>
 
-## How a review works
+At `6ae1e39`, the verified suite had **124 backend tests** and **19 frontend tests** passing; the frontend production build passed. The backend verification command also runs paired scope checks and the approval replay. The published evaluation snapshot remains labeled with its release commit and its caveats; it was not a fresh held-out evaluation.
 
-| Mode | What it does |
-| --- | --- |
-| `rules_only` | Extracts exact quotes and offsets, distinguishes exclusions from tentative requests, flags conflicts and ranks open decisions. |
-| `rules_ml` | Adds local MiniLM suggestions for unmatched clauses. A suggestion cannot approve a task. |
-| `full` | Filters 30 team-written question examples by field and decision state. BM25 and MiniLM rank the candidates. Reciprocal rank fusion combines the rankings, then local Qwen2.5 1.5B drafts eligible questions through Ollama. |
+## 9. Project notes, docs, and contributors
 
-The retrieval collection supplies wording examples. Only the client history can support a commitment. Fixed questions remain available when a draft fails validation or time runs short. The backend keeps no client database and runs inference locally.
+<details>
+  <summary><strong>Documentation map</strong></summary>
 
-| Endpoint | Purpose |
-| --- | --- |
-| `GET /health` | Check rules readiness and local model availability. |
-| `POST /review` | Submit the full message history and receive evidence, open decisions, questions and a checklist. |
-| `POST /check` | Validate edited items against evidence, revisions and unresolved conflicts. |
+- [Architecture](docs/ARCHITECTURE.md)
+- [API contract and offsets](docs/API_CONTRACT.md)
+- [Testing and QA](docs/TESTING.md)
+- [Evaluation and limitations](docs/EVALUATION.md)
+- [Privacy and data handling](docs/PRIVACY.md)
+- [Three-minute demo](docs/DEMO.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Dependencies and disclosures](docs/DISCLOSURE.md)
+- [Verified contributions](docs/CONTRIBUTIONS.md)
 
-**Approval stays with the reviewer.** A passing check can include a human-approval warning. The optional [approval replay](eval/approval_replay.py) runs in Python only. See the [API contract (`API.md` equivalent)](docs/API_CONTRACT.md) for revision handling and JavaScript offset conversion.
+</details>
 
-## Documentation
+<details>
+  <summary><strong>Evaluation snapshot and honest limits</strong></summary>
 
-| Document | Purpose |
-| --- | --- |
-| [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md) | Canonical HTTP contract (`GET /health`, `POST /review`, `POST /check`) and offset helpers (also referenced as `API.md`) |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Layer A + optional Layer B + React/Zustand frontend architecture |
-| [`docs/EVALUATION.md`](docs/EVALUATION.md) | Verified `499c4ef` dev, scope-pair, retrieval, and warm-CPU metrics with honest caveats |
-| [`docs/TESTING.md`](docs/TESTING.md) | Backend, frontend, live smoke-check commands, and manual browser QA checklist |
-| [`docs/PRIVACY.md`](docs/PRIVACY.md) | Stateless tab memory, metadata-only logging, sanitized 422s, and local inference |
-| [`docs/CONTRIBUTIONS.md`](docs/CONTRIBUTIONS.md) | Verified git-history ownership and remaining pre-submission owners |
-| [`docs/DISCLOSURE.md`](docs/DISCLOSURE.md) | Dependencies, pinned model revisions, AI tools, and attributions |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) & [`docs/DEMO.md`](docs/DEMO.md) | Post-hackathon roadmap and 3-minute Round 2 judge demo script |
+The release evaluation in [`docs/EVALUATION.md`](docs/EVALUATION.md) reports 35/35 labeled fields recovered across its 15 development briefs and 100/100 supported edits accepted plus 100/100 changed controls blocked. The development set informed rule changes; those figures are not an unbiased generalization benchmark. The release report did not rerun held-out cases, and human-rated question quality and time saved remain unmeasured.
 
-## Verification
+</details>
 
-The release passed 121 tests in both the core and ML environments. The team used the 15 development briefs to refine the rules. These results describe that set only.
+<details>
+  <summary><strong>Team and attribution</strong></summary>
 
-| Check | Observed result |
-| --- | --- |
-| [Development evaluation](eval/results/release/dev.json) | All three modes recovered 35/35 labelled fields and surfaced 38/39 critical gaps in the first three questions. Conflict recall and span validity were 100%. |
-| [Synthetic edits](eval/results/release/pairs.json) | Accepted 100 supported edits and blocked 100 changed controls. |
-| [Feature scope](eval/results/release/contrast.json) | Passed 36/36 variants across six feature pairs. |
-| [Retrieval](eval/results/release/retrieval.json) | Filtered hybrid ranking selected the expected first example on 20/20 authored probes. BM25 also scored 20/20. |
-| [Warm CPU inference](eval/results/release/dev.json) | Full mode produced one generated question per brief. Median 2.59 s, p95 3.58 s, zero reported timeouts on the final run. Other questions used templates. |
+The current ownership and verified git-history notes are in [Contributions](docs/CONTRIBUTIONS.md). AI coding tools used during development are listed in [Disclosures](docs/DISCLOSURE.md).
 
-The release did not rerun the held-out set. Human-rated question quality and time saved remain unmeasured. See [reproducibility notes](docs/REPRODUCIBILITY.md) for versions and [release instructions](docs/BACKEND_RELEASE.md) for benchmark commands.
-
-## Research and technical references
-
-The Round 1 presentation cited four sources.
-
-| Source | How it informed BriefReady |
-| --- | --- |
-| [NaPiRE survey](https://pureadmin.qub.ac.uk/ws/files/90711478/EMSE_D_15_00239_preprint.pdf) | Motivated making incomplete requirements visible before quoting. |
-| [Sentence Transformers MiniLM model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) | Guided the choice of local sentence embeddings for field matching and retrieval. |
-| [Qwen2.5 1.5B Instruct model card](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) | Informed the choice of a small local question generator. |
-| [Ollama structured outputs](https://ollama.com/blog/structured-outputs) | Guided JSON output constraints before independent validation. |
-
-During development we reviewed [20 research publications](docs/RESEARCH.md), including the NaPiRE survey. The review maps each source to a design choice, a check and a limitation. The model cards and Ollama guide are technical references outside that count.
-
-## Team Winner
-
-- **Asrar Mulla** handles backend engineering, ML, retrieval, validation and evaluation.
-- **Ashish Maurya** handles frontend integration, documentation, demo and presentation.
-
-ChatGPT and Codex assisted with planning, research, code, testing and documentation. See the [handoff](docs/HANDOFF.md) and [progress log](docs/PROGRESS.md) for integration status.
+</details>
