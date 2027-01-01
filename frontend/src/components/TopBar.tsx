@@ -17,6 +17,8 @@ export const TopBar = forwardRef<HTMLButtonElement>(function TopBar(_props, draw
   const revision = useBriefStore((s) => s.revision);
   const reviewResult = useBriefStore((s) => s.reviewResult);
   const health = useBriefStore((s) => s.health);
+  const connecting = useBriefStore(s => s.connecting);
+  const retry = useBriefStore(s => s.checkBackendHealth);
   const mode = useBriefStore((s) => s.mode);
   const drawerOpen = useBriefStore((s) => s.drawerOpen);
   const setDrawerOpen = useBriefStore((s) => s.setDrawerOpen);
@@ -54,7 +56,10 @@ export const TopBar = forwardRef<HTMLButtonElement>(function TopBar(_props, draw
               }
             />
           ) : (
-            <StatusPill variant="offline" label="Backend offline" />
+            <button type="button" disabled={connecting} onClick={retry}
+              className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900 enabled:hover:bg-amber-100">
+              {connecting ? 'Connecting…' : 'Reconnect'}
+            </button>
           )}
         </div>
 

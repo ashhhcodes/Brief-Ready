@@ -37,7 +37,7 @@ export function Stage4Export() {
   const setManualEdit = useBriefStore((s) => s.setManualEdit);
   const clearManualEdit = useBriefStore((s) => s.clearManualEdit);
 
-  const [copiedTarget, setCopiedTarget] = useState<'brief' | 'questions' | null>(null);
+  const [copiedTarget, setCopiedTarget] = useState<'draft' | 'brief' | 'questions' | null>(null);
   const [fallbackModal, setFallbackModal] = useState<{
     open: boolean;
     title: string;
@@ -62,7 +62,6 @@ export function Stage4Export() {
     );
 
     const briefText =
-      manualEdits['__approved_brief__'] ??
       buildApprovedBriefText({
         approvedItems,
         exclusions,
@@ -85,11 +84,11 @@ export function Stage4Export() {
       whatsappDraft,
       emailDraft,
     };
-  }, [reviewResult, approvals, proposedItems, revision, manualEdits]);
+  }, [reviewResult, approvals, proposedItems, revision]);
 
   if (!reviewResult || !exportData) return null;
 
-  const copyWithFallback = async (kind: 'brief' | 'questions', title: string, text: string) => {
+  const copyWithFallback = async (kind: 'draft' | 'brief' | 'questions', title: string, text: string) => {
     try {
       if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
         throw new Error('Clipboard API unavailable');
@@ -357,10 +356,20 @@ export function Stage4Export() {
                 </button>
               )}
             </div>
+            {manualEdits['__approved_brief__'] !== undefined && (
+              <div role="status" className="mb-2 rounded bg-amber-50 p-3 text-xs text-amber-900">
+                These edits are an unverified draft. Approved exports only use reviewed items.
+                <button type="button" className="ml-2 font-semibold underline"
+                  onClick={() => copyWithFallback('draft', 'Copy unverified draft',
+                    'UNVERIFIED DRAFT\n' + manualEdits['__approved_brief__'].replace(/^BriefReady — Approved Project Brief/, 'BriefReady draft').split('[Approved]').join('[Draft]'))}>
+                  {copiedTarget === 'draft' ? 'Copied draft' : 'Copy unverified draft'}
+                </button>
+              </div>
+            )}
             <textarea
               id="editable-brief-overview"
               rows={12}
-              value={exportData.briefText}
+              value={manualEdits['__approved_brief__'] ?? exportData.briefText}
               onChange={(e) => setManualEdit('__approved_brief__', e.target.value)}
               className="w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-xs leading-5 text-navy focus:border-indigoBrand focus:bg-white"
             />

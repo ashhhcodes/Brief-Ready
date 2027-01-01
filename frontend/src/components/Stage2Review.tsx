@@ -67,7 +67,7 @@ function EvidenceRow({
   onHighlight: (rec: EvidenceRecord) => void;
 }) {
   const isMissing = record.status === 'missing';
-  const label = FIELD_LABELS[record.field_id] ?? record.field_id;
+  const label = record.field_id === 'manual_review' ? 'Review source' : FIELD_LABELS[record.field_id] ?? record.field_id;
 
   return (
     <button
@@ -154,11 +154,12 @@ export function Stage2Review() {
   if (!reviewResult) return null;
 
   const confirmed = reviewResult.evidence.filter((e) => e.status === 'confirmed');
-  const unclear = reviewResult.evidence.filter((e) => e.status === 'unclear');
+  const manual = reviewResult.evidence.filter(e => e.field_id === 'manual_review');
+  const unclear = reviewResult.evidence.filter(e => e.status === 'unclear' && e.field_id !== 'manual_review');
   const missing = reviewResult.evidence.filter((e) => e.status === 'missing');
   const excluded = reviewResult.evidence.filter((e) => e.status === 'excluded');
   const conflicts = reviewResult.conflicts;
-  const citableEvidence = reviewResult.evidence.filter((e) => e.status !== 'missing');
+  const citableEvidence = reviewResult.evidence.filter(e => e.status !== 'missing' && e.field_id !== 'manual_review');
 
   const handleHighlight = (rec: EvidenceRecord) => {
     if (rec.span && rec.quote !== null && rec.source_index !== null) {
@@ -406,6 +407,19 @@ export function Stage2Review() {
               )}
             </div>
           </div>
+
+          {manual.length > 0 && (
+            <section className="rounded-xl border border-amber-200 bg-amber-50/40 p-4">
+              <h2 className="text-sm font-semibold text-amber-950">Unmapped statements ({manual.length})</h2>
+              <p className="my-2 text-xs leading-5 text-slate-700">
+                Check these quotes with the client. They stay outside the checklist.
+                Add a reply naming the exact requirement to confirm it.
+              </p>
+              <div className="space-y-2">
+                {manual.map(rec => <EvidenceRow key={rec.id} record={rec} variant="unclear" onHighlight={handleHighlight} />)}
+              </div>
+            </section>
+          )}
 
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500">

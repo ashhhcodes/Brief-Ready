@@ -12,6 +12,7 @@ export function Stage1Paste() {
   const mode = useBriefStore((s) => s.mode);
   const setMode = useBriefStore((s) => s.setMode);
   const health = useBriefStore((s) => s.health);
+  const connecting = useBriefStore(s => s.connecting);
   const healthError = useBriefStore((s) => s.healthError);
   const checkBackendHealth = useBriefStore((s) => s.checkBackendHealth);
   const loadExample = useBriefStore((s) => s.loadExample);
@@ -71,12 +72,18 @@ export function Stage1Paste() {
           </div>
         )}
 
-        {error && (
+        {connecting && (
+          <p role="status" className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900">
+            Connecting to the review service. Startup can take up to 90 seconds.
+            {isLoading ? ' Waiting to analyze your request. Editing the text cancels the pending analysis.' : ' You can keep typing.'}
+          </p>
+        )}
+        {!connecting && (error || healthError) && (
           <div
             role="alert"
             className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800"
           >
-            {error}
+            {error || healthError}
           </div>
         )}
 
@@ -113,17 +120,18 @@ export function Stage1Paste() {
             {health ? (
               <StatusPill
                 variant={localAiAvailable ? 'ai' : 'rules'}
-                label={localAiAvailable ? 'Local AI reachable' : 'Fallback to templates'}
+                label={localAiAvailable ? 'Local AI reachable' : 'Templates ready'}
               />
             ) : (
               <button
                 type="button"
+                disabled={connecting}
                 onClick={checkBackendHealth}
                 className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900 hover:bg-amber-100"
                 title={healthError ?? 'Retry /health'}
               >
                 <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                Retry health check
+                {connecting ? 'Connecting…' : 'Retry connection'}
               </button>
             )}
           </div>
@@ -137,7 +145,7 @@ export function Stage1Paste() {
             {isLoading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Analyzing…
+                {connecting ? 'Waiting for service…' : 'Analyzing…'}
               </>
             ) : (
               <>
