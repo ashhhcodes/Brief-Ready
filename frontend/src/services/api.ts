@@ -58,7 +58,7 @@ async function requestJson<T>(
       ...init,
       signal: controller.signal,
       headers: {
-        'Content-Type': 'application/json',
+        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
         ...(init.headers ?? {}),
       },
     });
@@ -89,10 +89,10 @@ async function requestJson<T>(
       throw err;
     }
     if (err instanceof DOMException && err.name === 'AbortError') {
-      throw new ApiError('Request timed out or was cancelled.', { isOffline: false });
+      throw new ApiError('Request timed out or was cancelled.', { isOffline: !init.signal?.aborted });
     }
     throw new ApiError(
-      'Backend API is offline or unreachable. Start FastAPI on ' + baseUrl + '.',
+      CONNECTION_ERROR,
       { isOffline: true }
     );
   } finally {
@@ -100,8 +100,8 @@ async function requestJson<T>(
   }
 }
 
-export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponse> {
-  return requestJson<HealthResponse>('/health', { method: 'GET', signal }, 4_000);
+export async function fetchHealth(signal?: AbortSignal, timeout = 4000): Promise<HealthResponse> {
+  return requestJson<HealthResponse>('/health', { method: 'GET', cache: 'no-store', signal }, timeout);
 }
 
 export async function postReview(
@@ -135,4 +135,28 @@ export async function postCheck(
     },
     8_000
   );
+}
+
+// Cold starts can return a gateway error, HTML with HTTP 200, or a timeout.
+export const CONNECTION_ERROR = 'The review service is unavailable. Your text is still here. Check your connection and try again.';
+
+export function transient(error: unknown): boolean {
+  return error instanceof ApiError &&
+    (error.isOffline || [408, 502, 503, 504].includes(error.status));
+}
+
+export async function waitForHealth(): Promise<HealthResponse> {
+  const deadline = Date.now() + 90_000;
+  let delay = 1000;
+  while (Date.now() < deadline) {
+    try {
+      const health = await fetchHealth(undefined, Math.min(5000, deadline - Date.now()));
+      if (health?.status === 'ok' && health.rules_ready === true) return health;
+    } catch (error) {
+      if (!transient(error)) throw error;
+    }
+    await new Promise(resolve => setTimeout(resolve, Math.min(delay, Math.max(0, deadline - Date.now()))));
+    delay = Math.min(delay * 2, 8000);
+  }
+  throw new ApiError(CONNECTION_ERROR, { isOffline: true });
 }
