@@ -22,6 +22,6 @@ Ownership and contributions below reflect actual git history and branch records 
 
 ## Pending / To Be Assigned Before Final Submission
 - **Frontend deployment (Vercel):** `[TBD — assign owner]`
-- **Backend hosted rules-only deployment (Render/Railway + CORS env patch):** `[TBD — assign owner]`
+- **Backend hosted rules-only deployment (Render/Railway; set `BRIEFREADY_ALLOWED_ORIGINS`):** `[TBD — assign owner]`
 - **3-minute Round 2 demo video recording:** `[TBD — assign owner]`
 - **Pitch deck final check & judge Q&A sheet:** `[TBD — assign owner]`
