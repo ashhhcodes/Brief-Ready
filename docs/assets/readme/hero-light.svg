@@ -1,31 +1,114 @@
+<?xml version="1.0" ?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
-<title id="title">BriefReady live rules-only hero</title><desc id="desc">BriefReady product overview graphic.</desc>
-<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#CBD5E1" opacity=".7"/></pattern></defs>
-<style>
-text{font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;fill:#0F172A}
-.mono{font-family:"JetBrains Mono","Cascadia Code",ui-monospace,monospace}
-.card{fill:#F8FAFC;stroke:#CBD5E1;stroke-width:1.5}
-.muted{fill:#475569}
-@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
-@keyframes drift{0%{transform:translateX(-20px);opacity:0}15%,85%{opacity:.8}100%{transform:translateX(70px);opacity:0}}
-@keyframes dash{to{stroke-dashoffset:-32}}
-@keyframes lift{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-.pulse{animation:pulse 2.4s ease-in-out infinite}
-.drift{animation:drift 6s ease-in-out infinite}
-.dash{animation:dash 4s linear infinite}
-.lift{animation:lift 4s ease-in-out infinite}
-@media(prefers-reduced-motion:reduce){*,.pulse,.drift,.dash,.lift{animation:none!important;transition:none!important}}
-</style><rect width="1200" height="320" rx="22" fill="url(#bg)"/><rect x="1" y="1" width="1198" height="318" rx="21" fill="url(#dots)" opacity=".38"/>
-
-<rect x="34" y="30" width="1132" height="258" rx="24" class="card"/>
-<rect x="34" y="30" width="1132" height="258" rx="24" fill="none" stroke="#4F46E5" opacity=".25"/>
-<circle cx="83" cy="83" r="20" fill="#4F46E5" opacity=".18"/><path d="M83 69l11 5v9c0 8-5 13-11 16-6-3-11-8-11-16v-9z" fill="none" stroke="#0284C7" stroke-width="2.5"/>
-<text x="120" y="87" font-size="36" font-weight="750" letter-spacing="-1.2">BriefReady</text>
-<text x="64" y="132" font-size="20" font-weight="600">Quote-backed, human-approved scope review for messy client briefs.</text>
-<rect x="842" y="58" width="285" height="42" rx="21" fill="#059669" opacity=".14" stroke="#059669" stroke-opacity=".6"/>
-<circle class="pulse" cx="866" cy="79" r="6" fill="#059669"/><text x="884" y="85" font-size="14" font-weight="750" fill="#059669">LIVE · RULES-ONLY ENGINE</text>
-<rect class="drift" x="102" y="157" width="160" height="3" rx="2" fill="#0284C7" opacity=".5"/>
-<g transform="translate(64 172)"><rect width="320" height="64" rx="14" fill="#FFFFFF" stroke="#CBD5E1"/><circle cx="24" cy="32" r="7" fill="#0284C7"/><text x="44" y="38" font-size="14" font-weight="650">Unicode Code-Point Offsets</text></g>
-<g transform="translate(404 172)"><rect width="320" height="64" rx="14" fill="#FFFFFF" stroke="#CBD5E1"/><circle cx="24" cy="32" r="7" fill="#059669"/><text x="44" y="38" font-size="14" font-weight="650">Zero Auto-Approval</text></g>
-<g transform="translate(744 172)"><rect width="320" height="64" rx="14" fill="#FFFFFF" stroke="#CBD5E1"/><circle cx="24" cy="32" r="7" fill="#D97706"/><text x="44" y="38" font-size="14" font-weight="650">Stateless Tab Memory</text></g>
-<path d="M870 284h220" stroke="#0284C7" stroke-width="2" stroke-dasharray="5 9" class="dash" opacity=".7"/></svg>
+  <title id="title">BriefReady quote-backed scope review</title>
+  <desc id="desc">Quote-backed human review, exact spans, a grounded reply and clear safety signals.</desc>
+  <defs>
+    <linearGradient id="canvas" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#F8FAFC"/>
+      <stop offset="1" stop-color="#EEF2FF"/>
+    </linearGradient>
+    <radialGradient id="glowA">
+      <stop stop-color="#4F46E5" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#4F46E5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB">
+      <stop stop-color="#0284C7" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#0284C7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#CBD5E1"/>
+      <stop offset=".48" stop-color="#E2E8F0"/>
+      <stop offset="1" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#FFFFFF" stop-opacity=".08"/>
+      <stop offset=".18" stop-color="#FFFFFF" stop-opacity=".025"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity=".005"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#FFFFFF" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="microgrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1" fill="#94A3B8" opacity=".55"/>
+    </pattern>
+    <radialGradient id="fade">
+      <stop offset=".48" stop-color="white"/>
+      <stop offset="1" stop-color="black"/>
+    </radialGradient>
+    <mask id="gridFade">
+      <rect width="100%" height="100%" fill="url(#fade)"/>
+    </mask>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="blur"/>
+      <feOffset dy="5" result="offset"/>
+      <feFlood flood-color="#64748B" flood-opacity=".24"/>
+      <feComposite in2="offset" operator="in"/>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="halo" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <style>
+    text{font-family:Inter,&quot;Segoe UI&quot;,system-ui,-apple-system,sans-serif;fill:#0F172A}
+    .mono{font-family:&quot;Cascadia Code&quot;,&quot;SFMono-Regular&quot;,Consolas,monospace;letter-spacing:.02em}
+    .muted{fill:#475569}
+    @keyframes dash{to{stroke-dashoffset:-64}}
+    @keyframes breathe{0%,100%{opacity:.62}50%{opacity:1}}
+    @keyframes travel{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
+    @keyframes sheen{0%{transform:translateX(-420px)}100%{transform:translateX(1420px)}}
+    @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+    .flow{animation:dash 5s linear infinite}.led{animation:breathe 2.2s ease-in-out infinite}.sheen{animation:sheen 8s ease-in-out infinite}.bob{animation:bob 5s ease-in-out infinite}
+    @media(prefers-reduced-motion:reduce){*,.flow,.led,.sheen,.bob{animation:none!important;scroll-behavior:auto!important}}
+  </style>
+  <rect width="1200" height="320" rx="28" fill="url(#canvas)"/>
+  <ellipse cx="240" cy="26" rx="384" ry="224" fill="url(#glowA)"/>
+  <ellipse cx="1008" cy="64" rx="384" ry="230" fill="url(#glowB)"/>
+  <rect width="1200" height="320" rx="28" fill="url(#microgrid)" mask="url(#gridFade)" opacity=".22"/>
+  <rect x="1" y="1" width="1198" height="318" rx="27" fill="none" stroke="url(#edge)" stroke-opacity=".8"/>
+  <rect x="30" y="24" width="1140" height="272" rx="25" fill="#FFFFFF" stroke="url(#edge)" filter="url(#lift)"/>
+  <rect x="31" y="25" width="1138" height="270" rx="24" fill="url(#glass)"/>
+  <path d="M55 25H1145" stroke="#4F46E5" stroke-opacity=".74" stroke-width="2" stroke-linecap="round"/>
+  <path class="sheen" d="M-180 24h110l330 272h-110z" fill="url(#sheen)" opacity=".24"/>
+  <rect x="58" y="53" width="68" height="68" rx="21" fill="#4F46E5" fill-opacity=".15" stroke="#4F46E5" stroke-opacity=".45"/>
+  <path d="M77 66h20l11 11v27H77z M97 66v12h11 M82 88h20 M82 94l6 6 12-13 M71 82h-5v11h5 M112 82h5v11h-5" fill="none" stroke="#0284C7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="145" y="91" font-size="38" font-weight="820" letter-spacing="-1.6">BriefReady</text>
+  <text x="60" y="147" font-size="18" font-weight="590">Quote-backed, human-approved scope review for messy client briefs.</text>
+  <rect x="60" y="169" width="286" height="38" rx="19" fill="#059669" fill-opacity=".11" stroke="#059669" stroke-opacity=".4"/>
+  <circle class="led" cx="81" cy="188" r="5" fill="#059669" filter="url(#halo)"/>
+  <circle class="led" cx="81" cy="188" r="10" fill="none" stroke="#059669" stroke-opacity=".35"/>
+  <text x="98" y="193" font-size="12.5" font-weight="780" fill="#059669">LIVE · RULES-ONLY ENGINE</text>
+  <text x="60" y="232" class="mono muted" font-size="10.5">BUILT FOR EVIDENCE-FIRST REVIEW</text>
+  <rect x="754" y="53" width="380" height="157" rx="19" fill="#FFFFFF" stroke="url(#edge)" filter="url(#lift)"/>
+  <rect x="755" y="54" width="378" height="155" rx="18" fill="url(#glass)"/>
+  <path d="M773 54H1115" stroke="#0284C7" stroke-opacity=".74" stroke-width="2" stroke-linecap="round"/>
+  <text x="778" y="82" class="mono muted" font-size="10">SOURCE SPAN · R4</text>
+  <rect x="778" y="96" width="330" height="43" rx="10" fill="#0284C7" fill-opacity=".09" stroke="#0284C7" stroke-opacity=".30"/>
+  <text x="792" y="114" font-size="11.5" class="muted">“Final date is </text>
+  <rect x="869" y="103" width="104" height="23" rx="5" fill="#0284C7" fill-opacity=".24"/>
+  <text x="876" y="119" font-size="11.5" font-weight="760">17 May 2027</text>
+  <text x="975" y="119" font-size="11.5" class="muted">.”</text>
+  <path d="M943 144v15" stroke="#0284C7" stroke-width="1.6" stroke-dasharray="3 3" class="flow"/>
+  <rect x="778" y="160" width="192" height="29" rx="14.5" fill="#059669" fill-opacity=".13" stroke="#059669" stroke-opacity=".38"/>
+  <path d="M791 174l4 4 7-8" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="809" y="179" font-size="10.5" font-weight="740" fill="#059669">GROUNDED · AWAITING REVIEW</text>
+  <path d="M1093 176h23" stroke="#059669" stroke-width="1.5" stroke-dasharray="3 4" class="flow"/>
+  <rect x="60" y="245" width="222" height="34" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-opacity=".75"/>
+  <circle class="led" cx="76" cy="262" r="4" fill="#4F46E5"/>
+  <text x="89" y="266" font-size="10.2" font-weight="650">Unicode Code-Point Offsets</text>
+  <rect x="298" y="245" width="222" height="34" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-opacity=".75"/>
+  <circle class="led" cx="314" cy="262" r="4" fill="#059669"/>
+  <text x="327" y="266" font-size="10.2" font-weight="650">Zero Auto-Approval</text>
+  <rect x="536" y="245" width="222" height="34" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-opacity=".75"/>
+  <circle class="led" cx="552" cy="262" r="4" fill="#D97706"/>
+  <text x="565" y="266" font-size="10.2" font-weight="650">Stateless Tab Memory</text>
+</svg>
