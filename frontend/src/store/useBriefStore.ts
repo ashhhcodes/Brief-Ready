@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { ApiError, fetchHealth, postCheck, postReview } from '../services/api';
+import { ApiError, CONNECTION_ERROR, transient, waitForHealth, postCheck, postReview } from '../services/api';
 import type {
   CheckFinding,
   CheckItem,
@@ -54,6 +54,7 @@ export interface BriefStoreState {
   mode: ModeType;
   health: HealthResponse | null;
   healthError: string | null;
+  connecting: boolean;
   reviewResult: ReviewResponse | null;
   /** Tracks whether a background `full` upgrade is running */
   fullUpgradePending: boolean;
@@ -119,6 +120,7 @@ export function createRequestId(prefix = 'req'): string {
 }
 
 /** In-flight AbortControllers (kept outside React state to avoid re-renders). */
+let pendingHealth: Promise<void> | null = null;
 let activeReviewAbort: AbortController | null = null;
 let activeFullAbort: AbortController | null = null;
 
@@ -129,7 +131,8 @@ let activeFullAbort: AbortController | null = null;
 export function pruneAffectedApprovals(
   approvals: Record<string, ApprovalRecord>,
   review: ReviewResponse,
-  affectedSourceIndices: number[] = []
+  affectedSourceIndices: number[] = [],
+  previous?: ReviewResponse
 ): Record<string, ApprovalRecord> {
   const affectedSet = new Set(affectedSourceIndices);
   const openConflictFields = new Set(
@@ -152,6 +155,19 @@ export function pruneAffectedApprovals(
 
   const next: Record<string, ApprovalRecord> = {};
   for (const [key, approval] of Object.entries(approvals)) {
+    if (previous) {
+      const changed = approval.evidenceIds.some(id => {
+        const old = previous.evidence.find(e => e.id === id);
+        const now = review.evidence.find(e => e.id === id);
+        return !old || !now || old.quote !== now.quote || old.value !== now.value ||
+          old.source_index !== now.source_index || old.status !== now.status ||
+          old.field_id !== now.field_id || old.span?.start !== now.span?.start ||
+          old.span?.end !== now.span?.end;
+      });
+      const before = previous.checklist.find(item => item.id === approval.itemId);
+      const after = review.checklist.find(item => item.id === approval.itemId);
+      if (changed || (before && before.title !== after?.title)) continue;
+    }
     const hitsAffectedSource =
       (approval.sourceIndex !== null && affectedSet.has(approval.sourceIndex)) ||
       approval.evidenceIds.some((eid) => {
@@ -194,6 +210,7 @@ export const useBriefStore = create<BriefStoreState>((set, get) => ({
   mode: 'rules_only',
   health: null,
   healthError: null,
+  connecting: false,
   reviewResult: null,
   fullUpgradePending: false,
   fullUpgradeNote: null,
@@ -212,21 +229,36 @@ export const useBriefStore = create<BriefStoreState>((set, get) => ({
   draftNotice: null,
 
   setStage: (stage) => set({ stage }),
-  setOriginalText: (originalText) => set({ originalText }),
+  setOriginalText: (originalText) => {
+    if (originalText === get().originalText) return;
+    // Changed source text invalidates prior highlights, approvals and queued responses.
+    activeReviewAbort?.abort();
+    activeFullAbort?.abort();
+    set({ originalText, requestId: createRequestId('edit'), reviewResult: null,
+      isLoading: false, approvals: {}, pendingApprovalPrompt: null, activeHighlight: null,
+      manualEdits: {}, proposedItems: [], fullUpgradePending: false, lastCheckResponse: null,
+      lastReplySummary: null, conflictResolutions: {}, error: null });
+  },
   setMode: (mode) => set({ mode }),
   setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
   setActiveHighlight: (activeHighlight) => set({ activeHighlight }),
   clearError: () => set({ error: null }),
   dismissApprovalPrompt: () => set({ pendingApprovalPrompt: null }),
 
-  checkBackendHealth: async () => {
-    try {
-      const health = await fetchHealth();
-      set({ health, healthError: null });
-    } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Unable to reach backend /health.';
-      set({ health: null, healthError: msg });
-    }
+  checkBackendHealth: () => {
+    if (pendingHealth) return pendingHealth;
+    set({ connecting: true, healthError: null, health: null });
+    pendingHealth = waitForHealth()
+      .then(health => set(s => ({
+        health, healthError: null,
+        error: s.error === CONNECTION_ERROR ? null : s.error,
+      })))
+      .catch(() => set({ health: null, healthError: CONNECTION_ERROR }))
+      .finally(() => {
+        pendingHealth = null;
+        set({ connecting: false });
+      });
+    return pendingHealth;
   },
 
   loadExample: (originalText, replies) => {
@@ -374,6 +406,7 @@ export const useBriefStore = create<BriefStoreState>((set, get) => ({
 
     set({
       requestId: reqId,
+      pendingApprovalPrompt: null,
       revision: nextRevision,
       isLoading: true,
       fullUpgradePending: false,
@@ -383,7 +416,7 @@ export const useBriefStore = create<BriefStoreState>((set, get) => ({
 
     try {
       // Always render deterministic rules_only immediately first
-      const rulesResp = await postReview(
+      const sendReview = () => postReview(
         {
           request_id: reqId,
           revision: nextRevision,
@@ -393,6 +426,19 @@ export const useBriefStore = create<BriefStoreState>((set, get) => ({
         },
         controller.signal
       );
+      // Only the stateless analysis can be retried. Never replay approvals or exports.
+      let rulesResp: ReviewResponse;
+      try {
+        rulesResp = await sendReview();
+      } catch (error) {
+        if (!transient(error) || controller.signal.aborted) throw error;
+        await get().checkBackendHealth();
+        if (controller.signal.aborted || get().requestId !== reqId) return;
+        if (!get().health) throw new ApiError(CONNECTION_ERROR, { isOffline: true });
+        rulesResp = await sendReview();
+      }
+      if (controller.signal.aborted) return;
+      if (!get().health && !get().connecting) void get().checkBackendHealth();
 
       if (!isResponseFresh(rulesResp, get().requestId, get().revision)) {
         return;
@@ -401,7 +447,8 @@ export const useBriefStore = create<BriefStoreState>((set, get) => ({
       const prunedApprovals = pruneAffectedApprovals(
         get().approvals,
         rulesResp,
-        opts.affectedSourceIndices ?? []
+        opts.affectedSourceIndices ?? [],
+        state.reviewResult ?? undefined
       );
 
       // Re-mark any proposed items older than current revision
@@ -452,7 +499,9 @@ export const useBriefStore = create<BriefStoreState>((set, get) => ({
       }
     } catch (err) {
       if (controller.signal.aborted) return;
-      const msg = err instanceof ApiError ? err.message : 'Analysis failed.';
+      if (get().requestId !== reqId) return;
+      const msg = transient(err) ? CONNECTION_ERROR : err instanceof ApiError ? err.message : 'Analysis failed.';
+      if (transient(err)) set({ health: null, healthError: CONNECTION_ERROR });
       set({ isLoading: false, error: msg });
     }
   },
@@ -597,7 +646,7 @@ export const useBriefStore = create<BriefStoreState>((set, get) => ({
       });
 
       // Stale-response guard on /check
-      if (!isResponseFresh(checkResp, reqId, get().revision)) {
+      if (get().requestId !== state.requestId || !isResponseFresh(checkResp, reqId, get().revision)) {
         return newItem;
       }
 
@@ -680,7 +729,7 @@ export const useBriefStore = create<BriefStoreState>((set, get) => ({
         items: [checkItem],
       });
 
-      if (!isResponseFresh(checkResp, reqId, get().revision)) {
+      if (get().requestId !== state.requestId || !isResponseFresh(checkResp, reqId, get().revision)) {
         return { status: 'blocked', findings: [] };
       }
 
