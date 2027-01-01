@@ -15,6 +15,7 @@ import {
   type ApprovalRecord,
   type ProposedItem,
 } from '../utils/exportBuilders';
+import { buildReplyDiffSummary, type ReplyDiffSummary } from '../utils/replyDiff';
 
 export type StageId = 1 | 2 | 3 | 4;
 
@@ -67,6 +68,7 @@ export interface BriefStoreState {
   error: string | null;
   drawerOpen: boolean;
   pendingApprovalPrompt: PendingConfirmationPrompt | null;
+  lastReplySummary: ReplyDiffSummary | null;
 
   // Actions
   setStage: (stage: StageId) => void;
@@ -203,6 +205,7 @@ export const useBriefStore = create<BriefStoreState>((set, get) => ({
   error: null,
   drawerOpen: false,
   pendingApprovalPrompt: null,
+  lastReplySummary: null,
 
   setStage: (stage) => set({ stage }),
   setOriginalText: (originalText) => set({ originalText }),
@@ -230,6 +233,7 @@ export const useBriefStore = create<BriefStoreState>((set, get) => ({
       replies: replies.map((r, i) => ({ label: `R${i + 1}`, text: r.text })),
       activeHighlight: null,
       error: null,
+      lastReplySummary: null,
     });
   },
 
@@ -402,25 +406,58 @@ export const useBriefStore = create<BriefStoreState>((set, get) => ({
   addReply: async (text) => {
     const clean = text.trim();
     if (!clean) return;
+    const previousReview = get().reviewResult;
+    const previousApprovals = get().approvals;
+    const expectedRevision = get().revision + 1;
     const prevReplies = get().replies;
     const newIndex = prevReplies.length + 1;
     const nextReplies = [...prevReplies, { label: `R${newIndex}`, text: clean }];
-    set({ replies: nextReplies, activeHighlight: null });
+    set({ replies: nextReplies, activeHighlight: null, lastReplySummary: null });
     await get().analyzeRequest({ bumpRevision: true, affectedSourceIndices: [newIndex] });
+    const state = get();
+    if (state.revision === expectedRevision && state.reviewResult?.revision === expectedRevision) {
+      set({
+        lastReplySummary: buildReplyDiffSummary(
+          'added',
+          previousReview,
+          state.reviewResult,
+          previousApprovals,
+          state.approvals
+        ),
+      });
+    }
   },
 
   updateReply: async (index, text) => {
     const clean = text.trim();
     if (!clean) return;
+    const previousReview = get().reviewResult;
+    const previousApprovals = get().approvals;
+    const expectedRevision = get().revision + 1;
     const nextReplies = get().replies.map((r, i) =>
       i === index ? { ...r, text: clean, label: `R${i + 1}` } : { ...r, label: `R${i + 1}` }
     );
-    set({ replies: nextReplies, activeHighlight: null });
+    set({ replies: nextReplies, activeHighlight: null, lastReplySummary: null });
     // source_index is 1-based for replies
     await get().analyzeRequest({ bumpRevision: true, affectedSourceIndices: [index + 1] });
+    const state = get();
+    if (state.revision === expectedRevision && state.reviewResult?.revision === expectedRevision) {
+      set({
+        lastReplySummary: buildReplyDiffSummary(
+          'edited',
+          previousReview,
+          state.reviewResult,
+          previousApprovals,
+          state.approvals
+        ),
+      });
+    }
   },
 
   deleteReply: async (index) => {
+    const previousReview = get().reviewResult;
+    const previousApprovals = get().approvals;
+    const expectedRevision = get().revision + 1;
     const deletedSourceIndex = index + 1;
     const remaining = get().replies.filter((_, i) => i !== index);
     const reindexed = remaining.map((r, i) => ({ label: `R${i + 1}`, text: r.text }));
@@ -429,8 +466,20 @@ export const useBriefStore = create<BriefStoreState>((set, get) => ({
     for (let s = deletedSourceIndex; s <= get().replies.length; s += 1) {
       shiftedIndices.push(s);
     }
-    set({ replies: reindexed, activeHighlight: null });
+    set({ replies: reindexed, activeHighlight: null, lastReplySummary: null });
     await get().analyzeRequest({ bumpRevision: true, affectedSourceIndices: shiftedIndices });
+    const state = get();
+    if (state.revision === expectedRevision && state.reviewResult?.revision === expectedRevision) {
+      set({
+        lastReplySummary: buildReplyDiffSummary(
+          'deleted',
+          previousReview,
+          state.reviewResult,
+          previousApprovals,
+          state.approvals
+        ),
+      });
+    }
   },
 
   setManualEdit: (fieldId, text) => {
@@ -691,6 +740,7 @@ export const useBriefStore = create<BriefStoreState>((set, get) => ({
       isLoading: false,
       error: null,
       pendingApprovalPrompt: null,
+      lastReplySummary: null,
     });
   },
 }));

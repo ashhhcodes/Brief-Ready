@@ -124,6 +124,7 @@ export function Stage2Review() {
   const removeProposedItem = useBriefStore((s) => s.removeProposedItem);
   const setStage = useBriefStore((s) => s.setStage);
   const fullUpgradePending = useBriefStore((s) => s.fullUpgradePending);
+  const lastReplySummary = useBriefStore((s) => s.lastReplySummary);
   const isLoading = useBriefStore((s) => s.isLoading);
   const error = useBriefStore((s) => s.error);
 
@@ -546,11 +547,15 @@ export function Stage2Review() {
             onSubmit={handleAddReply}
             className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
           >
-            <h2 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <h2 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <MessageSquarePlus className="h-3.5 w-3.5 text-indigoBrand" aria-hidden="true" />
-              Add client reply (R{replies.length + 1})
+              Paste client&apos;s WhatsApp or email reply (R{replies.length + 1})
             </h2>
+            <p className="mb-2 text-[11px] leading-4 text-slate-600">
+              Unstructured messages work — we extract exact quotes and flag conflicts without auto-approving.
+            </p>
             <textarea
+              aria-label="Client WhatsApp or email reply"
               rows={3}
               value={replyDraft}
               onChange={(e) => setReplyDraft(e.target.value)}
@@ -566,6 +571,61 @@ export function Stage2Review() {
               Append reply &amp; re-analyze
             </button>
           </form>
+
+          {lastReplySummary && (
+            <section
+              aria-live="polite"
+              aria-label="Changes from this reply"
+              className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 shadow-sm"
+            >
+              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-indigo-950">
+                Changes from this reply · {lastReplySummary.action}
+              </h2>
+              <div className="flex flex-wrap gap-1.5 text-[11px]">
+                {lastReplySummary.resolvedFields.length > 0 && (
+                  <span className="rounded-full border border-emerald-200 bg-white px-2.5 py-1 font-medium text-emerald-900">
+                    Resolved: {lastReplySummary.resolvedFields.join(', ')}
+                  </span>
+                )}
+                {lastReplySummary.closedQuestions.length > 0 && (
+                  <span className="rounded-full border border-emerald-200 bg-white px-2.5 py-1 font-medium text-emerald-900">
+                    Questions closed: {lastReplySummary.closedQuestions.length}
+                  </span>
+                )}
+                {lastReplySummary.conflictsOpened.count > 0 && (
+                  <span className="rounded-full border border-rose-200 bg-white px-2.5 py-1 font-medium text-rose-900">
+                    Conflicts opened: {lastReplySummary.conflictsOpened.count} ·{' '}
+                    {lastReplySummary.conflictsOpened.fields.join(', ')}
+                  </span>
+                )}
+                {lastReplySummary.conflictsCleared.count > 0 && (
+                  <span className="rounded-full border border-emerald-200 bg-white px-2.5 py-1 font-medium text-emerald-900">
+                    Conflicts cleared: {lastReplySummary.conflictsCleared.count} ·{' '}
+                    {lastReplySummary.conflictsCleared.fields.join(', ')}
+                  </span>
+                )}
+                {lastReplySummary.reopenedApprovals.count > 0 && (
+                  <span className="rounded-full border border-amber-200 bg-white px-2.5 py-1 font-medium text-amber-950">
+                    Approvals reopened: {lastReplySummary.reopenedApprovals.count} ·{' '}
+                    {lastReplySummary.reopenedApprovals.fields.join(', ')}
+                  </span>
+                )}
+                {lastReplySummary.awaitingConfirmation > 0 && (
+                  <span className="rounded-full border border-amber-200 bg-white px-2.5 py-1 font-medium text-amber-950">
+                    Awaiting confirmation: {lastReplySummary.awaitingConfirmation}
+                  </span>
+                )}
+                <span className="rounded-full border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-800">
+                  Open remaining: {lastReplySummary.openRemaining}
+                </span>
+              </div>
+              {lastReplySummary.awaitingConfirmation > 0 && (
+                <p className="mt-2 text-[11px] leading-4 text-amber-950">
+                  New grounded items still need explicit human review. Nothing was auto-approved.
+                </p>
+              )}
+            </section>
+          )}
 
           <form
             onSubmit={handleAddCustomItem}
