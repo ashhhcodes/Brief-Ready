@@ -2,6 +2,8 @@
 
 > **Pre-demo prep:** Start `python -m backend.launch --rules-only` (or `--warmup` if demonstrating local AI), launch `frontend/` (`npm run dev`), keep browser zoom at 100%, and close unrelated tabs.
 
+> **Pre-Recording Warm-Up:** About 2 minutes before recording or judging, request `GET https://brief-ready-ba7d.onrender.com/health`. Render's free tier may need to wake; allow up to 90 seconds for the first response.
+
 ## `0:00 – 0:25` | Problem & Product Promise
 - **Screen:** Stage 1 — Paste Request.
 - **Say:** *"Freelance web developers quote from messy client messages where vague goals, exclusions, and late replies cause costly scope creep. BriefReady turns raw requests into an evidence-backed brief — every confirmed item cites an exact quote, missing fields stay 'To be confirmed', and nothing is approved without a human."*
@@ -33,4 +35,12 @@
 - **Show:** Mode, `/health` status, fallback reasons, offset unit (`unicode_code_point`), and millisecond latency.
 
 ## `2:45 – 3:00` | Verified Numbers & Honest Caveats
-- **Say:** *"This runs 100% offline in rules-only mode (`0.4 ms` median) with 121/121 backend tests and 9/9 frontend tests passing, 100/100 paired scope edits blocked, and 35/35 dev recall — with zero unsupported tasks. Next, we're running a blind 3-freelancer trial and a fresh held-out evaluation."*
+- **Say:** *"The rules-only path runs without hosted model weights. The current verification snapshot has 124/124 backend tests, 34/34 frontend tests, 38/38 local Chromium assertions, and a 5/5-suite live smoke check. The held-out evaluation and blind freelancer trial remain future work."*
+
+## Finals Release Quick Cues (`e1038ca`)
+
+- **Stage 1:** Load one of the three scenario cards. Show editable-only voice dictation and the calm non-Latin script notice; explain that the current audit path is English and offsets use `unicode_code_point`.
+- **Stages 2–3:** Click evidence to show the quote pulse and source pill. Use the Readiness Meter and question priority/reason tags, then run R2 → R3 → R4 → explicit approval citing R4 → Delete R4. Point to the reply change-summary strip as the conflict opens, clears, and reopens.
+- **Scope guard:** Click **Try breaking the scope guard**. Show live `POST /check` returning `UNAPPROVED_SCOPE_ADDITION`, with the addition still Proposed/Blocked.
+- **Stage 4:** Show separate Approved Brief and Open Questions copy buttons, the print sign-off preview, approved `.md` download, local `.briefready.json` save/load, and WhatsApp/Email drafts for Open Questions only. BriefReady never sends those messages.
+- **Health disclosure:** State that the live Render service is rules-only (`rules_ready: true`, `ml_available: false`, `ollama_reachable: false`); Ollama weights are not hosted there.

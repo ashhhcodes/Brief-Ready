@@ -16,7 +16,7 @@ No external paid LLM APIs (OpenAI, Anthropic, Gemini API, etc.) are called by th
 
 ## 3. AI Coding Tools Used During Development
 - **Google Antigravity** — initial repo architecture, governance docs, Layer A scaffold, lockfile/handoff, `feat/frontend` React/TS/Tailwind/Zustand implementation, Vitest suite, and Round 2 submission docs.
-- **OpenAI Codex / ChatGPT** — backend release engineering (PR #1 `499c4ef`), planning, 20-paper research synthesis (`docs/RESEARCH.md`), test expansion, evaluation replays, and documentation review.
+- **OpenAI Codex / ChatGPT** — backend release engineering (PR #1 `499c4ef`), planning, 20-paper research synthesis (`docs/RESEARCH.md`), test expansion, evaluation replays, QA, the R4 conflict fix, frontend UI and WhatsApp/Email handoff polish, the interactive README and SVGs, the Finals frontend features, and this documentation sync. Relevant later history includes `e4d1095`, `7cafdcb` / `7d9b0d9`, `19fefcf` / `d195849` / `6ae1e39`, `0a27f6b` / `7efae79` / `b5adf96` / `188395b` / `07cb269`, and `725daf5` / `2531f12` / `cf7a815` / `e1038ca`.
 
 ## 4. Reused Patterns & Architecture Notes
 - Standard stateless FastAPI + CORS + metadata-only logging middleware pattern and React/Vite/Tailwind/Zustand SPA structure were adapted from general engineering conventions and AgentShield-style safety-gate boilerplate (no external proprietary code or private datasets copied).

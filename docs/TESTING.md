@@ -58,3 +58,17 @@ Verified on `feat/frontend`:
 - [ ] **Keyboard navigation:** Tab through TopBar stages, open **Technical details**, press `Escape`, and verify focus returns to the **Technical details** button.
 - [ ] **Mobile layout:** Resize viewport to `390×844` and confirm Stage 2 stacks cleanly into a single scrollable column with readable pills and no horizontal overflow.
 - [ ] **Backend offline:** Stop the API and reload. Confirm **Backend offline** amber pill (icon + text) and **Retry health check** appear without crashing.
+
+## Current Verification (`main` at `e1038ca`, 2027-01-01)
+
+The following results describe the Finals release. They are separate from the `499c4ef` baseline above; its counts and evaluation artifacts remain unchanged.
+
+- Backend pytest: **124/124** (121 baseline tests, 2 CORS tests, and 1 R4 regression test). The backend engine has not changed since `7d9b0d9`.
+- Paired scope replay: **20/20** valid scope pairs and **100/100** unsupported edits blocked.
+- Approval replay: **6/6** steps.
+- Frontend Vitest: **34/34** across 9 files; production TypeScript and Vite build passed.
+- Local headless Chromium Finals sprint: **38/38** assertions with zero console, page, or failed network errors.
+- Live production smoke: **5/5** suites and **15/15** API calls to the Render backend returned HTTP 200; zero console, CORS, or failed network errors.
+- Live `/health`: HTTP 200 in **668 ms**, with `rules_ready: true`, `ml_available: false`, `ollama_reachable: false`, `offset_unit: "unicode_code_point"`, and `version: "0.2.0"`.
+
+Render's free tier can sleep between visits. Request `GET https://brief-ready-ba7d.onrender.com/health` up to 90 seconds before concluding the service is unavailable.

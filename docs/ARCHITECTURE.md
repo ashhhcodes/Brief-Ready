@@ -2,30 +2,24 @@
 
 BriefReady separates deterministic evidence verification (**Layer A**), optional local inference (**Layer B**), and a stateless React review interface (**Frontend**).
 
-```mermaid
-flowchart LR
-    U["Reviewer (Browser)"] --> FE["React 18 + TS + Vite + Zustand\n(Tab memory only)"]
-    FE -->|"POST /review\n(request_id, revision, mode)"| API["FastAPI Stateless API\n(backend/app/main.py)"]
-    FE -->|"POST /check\n(edited items + evidence)"| API
-    FE -->|"GET /health"| API
+```text
+Reviewer in browser
+  -> React 18 / TypeScript / Vite / Zustand (tab memory only)
+  -> Stateless FastAPI API
+       GET /health
+       POST /review (request_id, revision, mode)
+       POST /check (edited items and evidence)
 
-    subgraph LA["Layer A — Deterministic Core (Offline, zero ML)"]
-        CS["clause_splitter.py\n(exact code-point spans)"] --> EX["extractor.py\n(negation, condition, fields)"]
-        EX --> DC["decisions.py & conflicts.py\n(active view, tentative suspension)"]
-        DC --> BB["brief_builder.py\n(<=5 prioritized questions)"]
-        API --> VR["verifier.py\n(span, conflict, scope & revision guard)"]
-    end
+Layer A — deterministic core, offline with zero ML
+  clause_splitter.py -> extractor.py -> decisions.py and conflicts.py
+  -> brief_builder.py (up to five prioritized questions)
+  verifier.py checks spans, conflicts, scope, and revisions
 
-    subgraph LB["Layer B — Optional Lazy Local Inference"]
-        MM["matcher.py\nall-MiniLM-L6-v2\ncosine + margin gate"]
-        RT["retriever.py\nstate-filtered BM25 + MiniLM\nRRF (k=60)"]
-        GN["generator.py\nOllama qwen2.5:1.5b-instruct\n4.95s stage budget + JSON check"]
-    end
-
-    API --> CS
-    EX -->|"unmatched clauses (rules_ml / full)"| MM
-    BB -->|"open fields (full)"| RT --> GN
-    GN -.->|"timeout / invalid / offline"| BB
+Layer B — optional lazy local inference
+  matcher.py (MiniLM cosine and margin gate)
+  retriever.py (state-filtered BM25 + MiniLM RRF, k=60)
+  generator.py (local Ollama JSON output, timeout and validation)
+  failures and timeouts fall back to deterministic question templates
 ```
 
 ## Key Design Decisions
