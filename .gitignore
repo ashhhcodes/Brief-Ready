@@ -29,10 +29,12 @@ huggingface/
 *.pt
 *.pth
 
-# Node / Frontend (reserved for Asrar's app)
+# Node / Frontend
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+frontend/.env
+*.tsbuildinfo
 
 # Local eval outputs (do not commit raw client text)
 eval/outputs/

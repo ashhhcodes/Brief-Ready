@@ -46,7 +46,20 @@ The retrieval collection supplies wording examples. Only the client history can 
 | `POST /review` | Submit the full message history and receive evidence, open decisions, questions and a checklist. |
 | `POST /check` | Validate edited items against evidence, revisions and unresolved conflicts. |
 
-**Approval stays with the reviewer.** A passing check can include a human-approval warning. The optional [approval replay](eval/approval_replay.py) runs in Python only. See the [API contract](docs/API_CONTRACT.md) for revision handling and JavaScript offset conversion.
+**Approval stays with the reviewer.** A passing check can include a human-approval warning. The optional [approval replay](eval/approval_replay.py) runs in Python only. See the [API contract (`API.md` equivalent)](docs/API_CONTRACT.md) for revision handling and JavaScript offset conversion.
+
+## Documentation
+
+| Document | Purpose |
+| --- | --- |
+| [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md) | Canonical HTTP contract (`GET /health`, `POST /review`, `POST /check`) and offset helpers (also referenced as `API.md`) |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Layer A + optional Layer B + React/Zustand frontend architecture |
+| [`docs/EVALUATION.md`](docs/EVALUATION.md) | Verified `499c4ef` dev, scope-pair, retrieval, and warm-CPU metrics with honest caveats |
+| [`docs/TESTING.md`](docs/TESTING.md) | Backend, frontend, live smoke-check commands, and manual browser QA checklist |
+| [`docs/PRIVACY.md`](docs/PRIVACY.md) | Stateless tab memory, metadata-only logging, sanitized 422s, and local inference |
+| [`docs/CONTRIBUTIONS.md`](docs/CONTRIBUTIONS.md) | Verified git-history ownership and remaining pre-submission owners |
+| [`docs/DISCLOSURE.md`](docs/DISCLOSURE.md) | Dependencies, pinned model revisions, AI tools, and attributions |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) & [`docs/DEMO.md`](docs/DEMO.md) | Post-hackathon roadmap and 3-minute Round 2 judge demo script |
 
 ## Verification
 
