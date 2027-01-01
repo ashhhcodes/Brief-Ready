@@ -52,3 +52,11 @@
   - `matcher.py`: does **not** check/warn on inputs exceeding 256 word pieces (MiniLM default truncation silently drops trailing tokens).
   - `generator.py` / `eval/run_eval.py`: does **not** separate Ollama cold-start warmup from steady-state p50/p95 timing under the `5.0s` timeout.
 
+
+## 2027-01-01 | Finals reliability checks
+
+- Backend (app/config.py, engine intent, extractor, brief_builder, pipeline, conflicts, verifier and tests/test_decision_replay.py). Preserve budget bounds and explicit sign-off criteria. Route reference clauses and unmatched statements to manual review. Require both citations for a short inclusion reply. Reopen disputed budgets and features. Existing response shapes, with optional field IDs manual_review and acceptance_criteria.
+- Frontend (App, TopBar, Stage1Paste, Stage2Review, Stage4Export, API service and types, useBriefStore and connection tests). Share startup checks, retry temporary outages for up to 90 seconds and retry analysis once. Keep editing available. Block approval and export of outdated reviews. Keep unverified drafts separate from approved copy.
+- Local Python 3.12 tests: 145 passed, 0 failed, two dependency warnings. Frontend: 38 passed, 0 failed, production build passed. Chromium against the local API recovered from simulated first /health and /review HTTP 502 responses. Appending a short contact-form acceptance produced two citations, passed /check and reached export with one explicitly approved item.
+- Rules-only dev (15 cases): 38/39 critical gaps in top three, field and conflict recall 1.0, valid spans 1.0, zero unsupported tasks. Contrast replay 36/36. Scope replay accepted 100 valid items and blocked 100 edits. These are synthetic checks. Held-out data untouched. No live model or hosted deployment retest.
+- Next after release approval: verify a cold start against the hosted backend and test new client messages with a human reviewer. The retry logic cannot prevent hosting sleep. English rules can still miss mixed intent.
