@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="310" viewBox="0 0 1200 310" role="img" aria-labelledby="title desc">
+<title id="title">BriefReady trust boundaries and scope guard</title><desc id="desc">BriefReady product overview graphic.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#CBD5E1" opacity=".7"/></pattern></defs>
+<style>
+text{font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;fill:#0F172A}
+.mono{font-family:"JetBrains Mono","Cascadia Code",ui-monospace,monospace}
+.card{fill:#F8FAFC;stroke:#CBD5E1;stroke-width:1.5}
+.muted{fill:#475569}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes drift{0%{transform:translateX(-20px);opacity:0}15%,85%{opacity:.8}100%{transform:translateX(70px);opacity:0}}
+@keyframes dash{to{stroke-dashoffset:-32}}
+@keyframes lift{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.pulse{animation:pulse 2.4s ease-in-out infinite}
+.drift{animation:drift 6s ease-in-out infinite}
+.dash{animation:dash 4s linear infinite}
+.lift{animation:lift 4s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){*,.pulse,.drift,.dash,.lift{animation:none!important;transition:none!important}}
+</style><rect width="1200" height="310" rx="22" fill="url(#bg)"/><rect x="1" y="1" width="1198" height="308" rx="21" fill="url(#dots)" opacity=".38"/>
+<text x="28" y="40" font-size="13" class="mono muted">SAFETY BY SEPARATION · NOTHING SENDS OR APPROVES ITSELF</text>
+<rect x="24" y="62" width="556" height="218" rx="20" fill="#059669" opacity=".08" stroke="#059669" stroke-width="1.5"/><text x="48" y="96" font-size="18" font-weight="750" fill="#059669">VERIFIED LANE</text>
+<rect x="48" y="116" width="506" height="62" rx="13" class="card"/><circle cx="72" cy="147" r="7" fill="#059669"/><text x="92" y="143" font-size="14" font-weight="700">Approved Brief Export</text><text x="92" y="163" font-size="11.5" class="muted">Exact quoted evidence · human-confirmed</text>
+<rect x="48" y="192" width="506" height="62" rx="13" class="card"/><circle cx="72" cy="223" r="7" fill="#059669"/><text x="92" y="219" font-size="14" font-weight="700">Excluded Scope</text><text x="92" y="239" font-size="11.5" class="muted">Kept outside the deliverables checklist</text>
+<rect x="620" y="62" width="556" height="218" rx="20" fill="#D97706" opacity=".07" stroke="#D97706" stroke-width="1.5"/><text x="644" y="96" font-size="18" font-weight="750" fill="#D97706">GUARDED LANE</text>
+<rect x="644" y="114" width="508" height="45" rx="11" class="card"/><text x="660" y="142" font-size="12" font-weight="750" fill="#E11D48">UNAPPROVED_SCOPE_ADDITION</text><text x="936" y="142" font-size="11.5" class="muted">Proposed · blocked</text>
+<rect x="644" y="169" width="508" height="45" rx="11" class="card"/><text x="660" y="197" font-size="12" font-weight="750" fill="#D97706">NEEDS_HUMAN_APPROVAL</text><text x="888" y="197" font-size="11.5" class="muted">Explicit dialog gate</text>
+<rect x="644" y="224" width="508" height="38" rx="11" class="card"/><text x="660" y="248" font-size="12" font-weight="700">Open Questions Draft</text><text x="840" y="248" font-size="11.5" class="muted">wa.me / mailto · 1900-char fallback · Never auto-sends</text></svg>

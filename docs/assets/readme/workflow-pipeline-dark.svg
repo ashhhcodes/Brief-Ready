@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="280" viewBox="0 0 1200 280" role="img" aria-labelledby="title desc">
+<title id="title">BriefReady four stage workflow</title><desc id="desc">BriefReady product overview graphic.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0B1120"/><stop offset="1" stop-color="#111C31"/></linearGradient><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#263449" opacity=".7"/></pattern></defs>
+<style>
+text{font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;fill:#E2E8F0}
+.mono{font-family:"JetBrains Mono","Cascadia Code",ui-monospace,monospace}
+.card{fill:#0F172A;stroke:#263449;stroke-width:1.5}
+.muted{fill:#94A3B8}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes drift{0%{transform:translateX(-20px);opacity:0}15%,85%{opacity:.8}100%{transform:translateX(70px);opacity:0}}
+@keyframes dash{to{stroke-dashoffset:-32}}
+@keyframes lift{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.pulse{animation:pulse 2.4s ease-in-out infinite}
+.drift{animation:drift 6s ease-in-out infinite}
+.dash{animation:dash 4s linear infinite}
+.lift{animation:lift 4s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){*,.pulse,.drift,.dash,.lift{animation:none!important;transition:none!important}}
+</style><rect width="1200" height="280" rx="22" fill="url(#bg)"/><rect x="1" y="1" width="1198" height="278" rx="21" fill="url(#dots)" opacity=".38"/>
+<text x="28" y="42" font-size="13" class="mono muted">FROM CLIENT WORDS TO REVIEWABLE DECISIONS</text><g><rect x="24" y="72" width="260" height="156" rx="18" class="card"/><circle cx="58" cy="108" r="18" fill="#6366F1" opacity=".18"/><text x="58" y="113" text-anchor="middle" font-size="13" font-weight="800" fill="#6366F1">01</text><text x="46" y="154" font-size="18" font-weight="700">Paste Brief</text><text x="46" y="184" font-size="12.5" class="muted">Original words preserved</text><path d="M291 150h25" stroke="#263449" stroke-width="3"/><circle class="pulse" cx="291" cy="150" r="5" fill="#22D3EE" style="animation-delay:0s"/></g><g><rect x="316" y="72" width="260" height="156" rx="18" class="card"/><circle cx="350" cy="108" r="18" fill="#22D3EE" opacity=".18"/><text x="350" y="113" text-anchor="middle" font-size="13" font-weight="800" fill="#22D3EE">02</text><text x="338" y="154" font-size="18" font-weight="700">Audit &amp; Highlight</text><text x="338" y="184" font-size="12.5" class="muted">Exact quote spans · Missing = TBC</text><path d="M583 150h25" stroke="#263449" stroke-width="3"/><circle class="pulse" cx="583" cy="150" r="5" fill="#22D3EE" style="animation-delay:0.45s"/></g><g><rect x="608" y="72" width="260" height="156" rx="18" class="card"/><circle cx="642" cy="108" r="18" fill="#F59E0B" opacity=".18"/><text x="642" y="113" text-anchor="middle" font-size="13" font-weight="800" fill="#F59E0B">03</text><text x="630" y="154" font-size="18" font-weight="700">Resolve Replies</text><text x="630" y="184" font-size="12.5" class="muted">R1–R4 · Selective undo</text><path d="M875 150h25" stroke="#263449" stroke-width="3"/><circle class="pulse" cx="875" cy="150" r="5" fill="#22D3EE" style="animation-delay:0.9s"/></g><g><rect x="900" y="72" width="260" height="156" rx="18" class="card"/><circle cx="934" cy="108" r="18" fill="#10B981" opacity=".18"/><text x="934" y="113" text-anchor="middle" font-size="13" font-weight="800" fill="#10B981">04</text><text x="922" y="154" font-size="18" font-weight="700">Separate Exports</text><text x="922" y="184" font-size="12.5" class="muted">Approved Brief vs. Open Questions</text></g><path d="M65 252H1130" stroke="#263449" stroke-width="1" stroke-dasharray="3 8"/></svg>
