@@ -232,6 +232,7 @@ export const FIELD_LABELS: Record<string, string> = {
   owner: 'Decision & Content Owner',
   budget: 'Budget',
   goal: 'Goal & Success Criteria',
+  acceptance_criteria: 'Definition of done',
   audience: 'Target Audience',
   design_style: 'Design & Brand Style',
   content_assets: 'Copy & Media Assets',
