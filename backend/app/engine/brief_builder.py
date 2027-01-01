@@ -6,6 +6,7 @@ import json
 from functools import lru_cache
 from typing import Dict, List, Tuple
 
+from .intent import contextual_parent
 from ..config import (
     CANONICAL_FIELDS,
     FIELD_LABELS,
@@ -26,6 +27,7 @@ from ..schemas import (
 from .decisions import contact_question
 
 TASK_TEMPLATES = {
+    "acceptance_criteria": "Verify acceptance criteria: {val}",
     "pages": "Review and structure pages: {val}",
     "features": "Scope confirmed feature: {val}",
     "launch_date": "Plan launch milestone: {val}",
@@ -95,9 +97,20 @@ def build_brief_and_questions(
             if cf.kind == "scope_reversal" and cf.field_id == "exclusions":
                 open_conflict_by_field.setdefault("features", []).append(cf)
 
+    fields = CANONICAL_FIELDS + [f for f in ("acceptance_criteria", "manual_review") if f in by_field]
+
+    def confirmed_ids(rows):
+        ids = []
+        for row in rows:
+            parent = contextual_parent(row, evidence)
+            if parent:
+                ids.append(parent.id)
+            ids.append(row.id)
+        return list(dict.fromkeys(ids))
+
     # 1. Draft brief (confirmed/excluded show value; missing/unclear/conflicted show "To be confirmed")
     draft_brief: List[DraftBriefItem] = []
-    for field_id in CANONICAL_FIELDS:
+    for field_id in fields:
         recs = by_field.get(field_id, [])
         label = FIELD_LABELS.get(field_id, field_id)
         if field_id in open_conflict_by_field:
@@ -137,7 +150,7 @@ def build_brief_and_questions(
                     label=label,
                     status="confirmed",
                     text="; ".join(v for v in values if v),
-                    evidence_ids=[r.id for r in confirmed],
+                    evidence_ids=confirmed_ids(confirmed),
                 )
             )
         elif unclear:
@@ -167,7 +180,7 @@ def build_brief_and_questions(
     checklist: List[ChecklistItem] = []
     dependencies: List[DependencyLink] = []
 
-    for field_id in CANONICAL_FIELDS:
+    for field_id in fields:
         if field_id == "exclusions":
             continue
         recs = [r for r in by_field.get(field_id, []) if r.status == "confirmed" and r.source_index is not None]
@@ -177,7 +190,7 @@ def build_brief_and_questions(
         field_conflicts = open_conflict_by_field.get(field_id, [])
         task_id = f"task-{field_id.replace('_', '-')}"
         status = "suspended" if field_conflicts else "proposed"
-        ev_ids = [r.id for r in recs]
+        ev_ids = confirmed_ids(recs)
         for cf in field_conflicts:
             if cf.existing_evidence_id not in ev_ids:
                 ev_ids.append(cf.existing_evidence_id)
@@ -254,12 +267,19 @@ def build_brief_and_questions(
             )
 
     # Tier 1: Unclear / conditional fields (skip if already conflicted)
-    for field_id in CANONICAL_FIELDS:
+    for field_id in fields:
         if field_id in open_conflict_by_field:
             continue
         recs = by_field.get(field_id, [])
         confirmed = [r for r in recs if r.status == "confirmed"]
         unclear = [r for r in recs if r.status == "unclear"]
+        if field_id == "manual_review":
+            open_decisions.append(OpenDecision(
+                id=next_dec_id(), field_id=field_id, reason="manual_review",
+                summary="Review unmapped statements before sharing the brief.",
+                related_evidence_ids=[r.id for r in unclear],
+            ))
+            continue
         # One confirmed action cannot settle a different tentative action.
         if field_id == "features" and confirmed:
             settled = {
@@ -273,6 +293,8 @@ def build_brief_and_questions(
             ]
         if unclear and (not confirmed or field_id == "features"):
             question_text = get_template_question(field_id, "unclear")
+            if field_id == "acceptance_criteria":
+                question_text = "Which tests must pass before you sign off?"
             if field_id == "features":
                 pending = list(dict.fromkeys(
                     v.strip() for r in unclear for v in (r.value or "").split(",")
@@ -309,7 +331,7 @@ def build_brief_and_questions(
                 )
 
     # Tier 2: Missing core fields
-    for field_id in CANONICAL_FIELDS:
+    for field_id in fields:
         if field_id in open_conflict_by_field:
             continue
         recs = by_field.get(field_id, [])

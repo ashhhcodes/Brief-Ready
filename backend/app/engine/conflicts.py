@@ -69,7 +69,8 @@ def detect_conflicts(evidence: List[EvidenceRecord]) -> List[ConflictRecord]:
             if (field_id == "launch_date" and calendar_date(anchor_val)
                     and calendar_date(anchor_val) == calendar_date(incoming_val)):
                 continue
-            if not incoming_val or incoming_val == anchor_val:
+            reopened = field_id == "budget" and incoming.status == "unclear"
+            if not incoming_val or (incoming_val == anchor_val and not reopened):
                 continue
             # Ensure chronological / later comparison
             if (incoming.source_index or 0) < (anchor.source_index or 0):
@@ -156,6 +157,24 @@ def detect_conflicts(evidence: List[EvidenceRecord]) -> List[ConflictRecord]:
                     requires_human_approval=True,
                 )
             )
+
+    for later in features:
+        if later.status != "unclear" or later.source_index is None:
+            continue
+        pending = _extract_feature_tokens(later.value)
+        for prior in features:
+            if prior.status != "confirmed" or prior.source_index is None or prior.source_index >= later.source_index:
+                continue
+            if pending & _extract_feature_tokens(prior.value):
+                conflicts.append(ConflictRecord(
+                    id=next_id(), field_id="features", kind="tentative_change",
+                    summary="A later reply puts a confirmed feature in doubt. Confirm the launch scope.",
+                    existing_evidence_id=prior.id, incoming_evidence_id=later.id,
+                    existing_quote=prior.quote, incoming_quote=later.quote,
+                    existing_span=prior.span, incoming_span=later.span,
+                    existing_source_index=prior.source_index, incoming_source_index=later.source_index,
+                ))
+                break
 
     # Email-only and a contact form are mutually exclusive even without "no".
     email = next((r for r in features if r.status == "confirmed" and EMAIL_ONLY.search(r.value or "")), None)

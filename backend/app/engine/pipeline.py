@@ -120,7 +120,7 @@ def run_review(
         retrieved_by_field = {}
         def preserve(q: QuestionItem) -> bool:
             return (q.question in CONTACT_QUESTIONS or q.reason == "conflict"
-                    or (q.field_id == "features" and q.reason == "unclear"))
+                    or (q.field_id in ("features", "acceptance_criteria") and q.reason == "unclear"))
 
         for q in questions:
             if preserve(q):

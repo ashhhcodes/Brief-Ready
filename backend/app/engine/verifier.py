@@ -17,6 +17,7 @@ from ..schemas import (
 from .brief_builder import TASK_TEMPLATES
 from .conflicts import detect_conflicts
 from .decisions import active_records
+from .intent import contextual_parent
 from .extractor import extract_evidence
 
 # Functional build actions that MUST be explicitly backed by confirmed evidence —
@@ -247,10 +248,14 @@ def run_check(req: CheckRequest) -> CheckResponse:
             report("INVALID_SPAN", "Unknown evidence reference.")
             continue
         rows = [evidence_by_id[eid] for eid in item.evidence_ids if eid in evidence_by_id]
+        parents = {p.id for row in rows if (p := contextual_parent(row, current))}
+        if not parents.issubset({r.id for r in rows}) or len(rows) != len(item.evidence_ids):
+            report("UNGROUNDED_ITEM", "Cite both the original question and its reply.")
+            continue
+        rows = [row for row in rows if row.id not in parents]
         required = "excluded" if item.field_id == "exclusions" else "confirmed"
         if (
             not rows
-            or len(rows) != len(item.evidence_ids)
             or any(row.field_id != item.field_id or row.status != required for row in rows)
         ):
             if any(r.status == "unclear" for r in rows) and not item.human_approved:

@@ -18,6 +18,7 @@ from typing import List, Optional, Tuple
 
 from ..config import CANONICAL_FIELDS
 from ..schemas import EvidenceRecord, QualifierType, Span
+from . import intent
 from .clause_splitter import Clause, split_clauses
 from .decisions import EMAIL_ONLY, FORM_FIELDS, FORM_RECIPIENT, calendar_date
 
@@ -122,6 +123,9 @@ FEATURE_PATTERNS = re.compile(
     r"online\s+checkout|checkout|payment\s+(?:processing|gateway)|payments?|e-?commerce|"
     r"live\s+chat(?:\s+widget)?|user\s+accounts?|logins?|newsletter(?:\s+popups?)?|"
     r"public\s+comments?|comments?|multilingual(?:\s+support)?|blog|search|"
+    r"(?:request|book|schedule|reserve)\s+(?:(?:an?|their|our)\s+)?(?:appointments?|tables?|free trial|consultation|demo|room|classes?|class)(?:\s+online)?|"
+    r"(?:see|view|browse|display|show)\s+(?:(?:our|the|a)\s+)?menu|"
+    r"table\s+(?:reservations?|booking)|online\s+ordering|appointment\s+requests?|"
     r"portfolio\s+filter|member\s+portal)\b",
     re.IGNORECASE,
 )
@@ -200,9 +204,11 @@ REVERSAL_ADD_RE = re.compile(
 
 
 def _detect_qualifier(text: str) -> Tuple[bool, bool, Optional[QualifierType]]:
-    has_neg = bool(NEGATION_RE.search(text))
+    if intent.PENDING.search(text):
+        return False, True, "uncertainty"
+    has_neg = bool(NEGATION_RE.search(intent.BOUND.sub("", text)))
     has_cond = bool(CONDITION_RE.search(text))
-    has_unc = bool(UNCERTAINTY_RE.search(text)) or text.rstrip().endswith("?")
+    has_unc = bool(UNCERTAINTY_RE.search(text) or intent.WISH.search(text)) or text.rstrip().endswith("?")
     if has_neg:
         return True, (has_cond or has_unc), "negation"
     if has_cond:
@@ -289,6 +295,30 @@ def extract_evidence(sources: List[Tuple[int, str, str]]) -> Tuple[List[Evidence
             ctext = clause.text
             has_neg, has_cond_unc, qualifier = _detect_qualifier(ctext)
 
+            def capture(field, value, unclear=False, manual=False):
+                nonlocal matched_clause
+                records.append(_make_record(
+                    next_id(), field, "unclear" if unclear else "confirmed", value,
+                    source_text, clause.start, clause.end, source_index, source_label,
+                    has_condition=unclear and not manual,
+                    qualifier=(qualifier or "uncertainty") if unclear else None,
+                    needs_review=manual or unclear,
+                ))
+                seen_fields.add(field)
+                matched_clause = True
+
+            if intent.REFERENCE.search(ctext):
+                capture("manual_review", "Reference or background only", True, True)
+                continue
+            if intent.ACCEPTANCE.search(ctext):
+                capture("acceptance_criteria", ctext, has_cond_unc or has_neg)
+                continue
+            if len(clauses) == 1:
+                target = intent.answer_target(records, sources, source_index, ctext)
+                if target:
+                    capture("features", target.value)
+                    continue
+
             # 1. Explicit exclusion clause (negation applies to whole clause)
             #    Handle inline "without ..." separately if the clause also names pages.
             inline_excl_match = INLINE_EXCLUSION_RE.search(ctext)
@@ -339,6 +369,14 @@ def extract_evidence(sources: List[Tuple[int, str, str]]) -> Tuple[List[Evidence
                     )
                     seen_fields.add("pages")
                     matched_clause = True
+
+            if not whole_clause_excl:
+                scope = intent.PAGE_SCOPE.search(ctext)
+                if scope and not pages_match:
+                    capture("pages", scope[0], has_cond_unc)
+                purpose = intent.BUSINESS.search(ctext)
+                if purpose and not GOAL_CONCRETE_RE.search(ctext):
+                    capture("goal", purpose[0], has_cond_unc)
 
             # 3. Exclusions (whole clause OR inline "without ...")
             if whole_clause_excl:
@@ -393,7 +431,7 @@ def extract_evidence(sources: List[Tuple[int, str, str]]) -> Tuple[List[Evidence
 
             # 4. Launch date extraction (firm vs tentative/conditional vs vague timeline)
             date_match = FULL_DATE_RE.search(ctext)
-            vague_time_match = VAGUE_TIMELINE_RE.search(ctext)
+            vague_time_match = VAGUE_TIMELINE_RE.search(ctext) or intent.RELATIVE_DATE.search(ctext)
             asset_deadline = re.search(
                 r"\b(?:logo|copy|photos?|content|assets?|payment|invoice|meeting|draft|review)\b", ctext, re.I
             ) and not re.search(r"\b(?:launch|go live|go-live|release)\b", ctext, re.I)
@@ -477,10 +515,10 @@ def extract_evidence(sources: List[Tuple[int, str, str]]) -> Tuple[List[Evidence
                     r"|\d\s*(?:to|[-–])\s*[$£€₹]?\d", ctext, re.I
                 )
                 # The upper bound is a fact, but not a promise to spend it.
-                bound = re.search(
-                    r"\b(under|up to|at most|maximum|ceiling|cap|at least|minimum|over)\b",
-                    ctext, re.I,
-                )
+                # Bind comparison words near this amount, not unrelated performance targets.
+                prefix = ctext[:budget_match.start()]
+                bounds = list(intent.BOUND.finditer(prefix))
+                bound = bounds[-1] if bounds and len(prefix) - bounds[-1].end() < 26 else None
                 amount = budget_match.group().strip()
                 if bound:
                     amount = f"{bound.group()} {amount}"
@@ -503,6 +541,9 @@ def extract_evidence(sources: List[Tuple[int, str, str]]) -> Tuple[List[Evidence
                 )
                 seen_fields.add("budget")
                 matched_clause = True
+
+            elif not budget_match and intent.PENDING.search(ctext) and re.search(r"\bbudget\b", ctext, re.I):
+                capture("budget", ctext, True)
 
             # 7. Interactive features (skip if negated — already captured as exclusion)
             if not whole_clause_excl:
@@ -559,7 +600,8 @@ def extract_evidence(sources: List[Tuple[int, str, str]]) -> Tuple[List[Evidence
                     matched_clause = True
 
             # 9. Content assets
-            if not whole_clause_excl and CONTENT_ASSETS_RE.search(ctext):
+            asset_owner = intent.ASSET_OWNER.search(ctext)
+            if not whole_clause_excl and (CONTENT_ASSETS_RE.search(ctext) or asset_owner):
                 status = "unclear" if has_cond_unc else "confirmed"
                 asset_hits = list(dict.fromkeys(m.group(0).strip() for m in CONTENT_ASSETS_RE.finditer(ctext)))
                 records.append(
@@ -567,7 +609,7 @@ def extract_evidence(sources: List[Tuple[int, str, str]]) -> Tuple[List[Evidence
                         next_id(),
                         "content_assets",
                         status,
-                        ", ".join(asset_hits),
+                        ctext if asset_owner else ", ".join(asset_hits),
                         source_text,
                         clause.start,
                         clause.end,
@@ -700,6 +742,8 @@ def extract_evidence(sources: List[Tuple[int, str, str]]) -> Tuple[List[Evidence
 
             if not matched_clause:
                 unmatched.append(clause)
+                if re.search(r"\w", ctext) and not re.fullmatch(r"(?:hi|hello|thanks|thank you|ok|okay)[! ]*", ctext, re.I):
+                    capture("manual_review", "Needs interpretation", True, True)
 
     # Emit explicit missing records with quote=None, span=None, source_index=None
     for field_id in CANONICAL_FIELDS:
