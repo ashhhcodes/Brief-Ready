@@ -45,6 +45,8 @@ BriefReady turns a website request and its follow-up replies into an editable br
 
 The hosted Render service runs the deterministic rules engine. Optional model enhancement runs locally when configured; model weights are not hosted with Render. Playwright is used for browser QA in the external QA workspace and is not a shipped app dependency.
 
+<p align="center"><strong>We Code Coders (Round 1 Proposal -&gt; Finals) · Team Winner: Asrar Mulla &amp; Ashish Maurya · Dr. D. Y. Patil Institute of Technology, Pimpri, Pune</strong></p>
+
 Render's free tier may sleep between visits. Allow up to 90 seconds for the first health request to wake the service; the production smoke check on `e1038ca` returned `/health` in 668 ms.
 
 ### Finals Frontend Features
@@ -70,10 +72,10 @@ Render's free tier may sleep between visits. Allow up to 90 seconds for the firs
 
 | Check | Result |
 | --- | --- |
-| Backend pytest | **124/124** (121 baseline tests, 2 CORS tests, and 1 R4 regression test) |
+| Backend pytest | **145/145** passed (Python 3.12; two dependency warnings) |
 | Paired scope replay | **20/20** valid scope pairs; **100/100** unsupported edits blocked |
 | Approval replay | **6/6** steps |
-| Frontend Vitest | **34/34** across 9 files; TypeScript and Vite production build passed |
+| Frontend Vitest | **38/38**; TypeScript and Vite production build passed |
 | Local headless Chromium | **38/38** assertions; zero console, page, or network errors |
 | Live production smoke on `e1038ca` | **5/5** suites; **15/15** API calls to Render returned HTTP 200; `/health` took **668 ms**; zero console or CORS errors |
 
@@ -172,6 +174,36 @@ The **Changes from this reply** strip reports opened or cleared conflicts and re
 | Draft handoff | WhatsApp and email links contain Open Questions text, respect a 1,900-character URL limit, and open a draft without sending it. |
 
 See [privacy and data handling](docs/PRIVACY.md) and the [HTTP and offset contract](docs/API_CONTRACT.md) for details.
+
+## Research Basis, References & Disclosures
+
+**Problem context:** 109 of 228 organisations (48%) across ten countries in the [NaPiRE survey](https://pureadmin.qub.ac.uk/ws/files/90711478/EMSE_D_15_00239_preprint.pdf) ranked incomplete or hidden requirements among their five most critical requirements problems. BriefReady evaluates the freelancer small-website use case separately.
+
+| Ref | Source | Technical Note | Link |
+| :--- | :--- | :--- | :--- |
+| [1] | **NaPiRE Survey** | Méndez Fernández et al. requirements-engineering study across 228 organisations (freelancer pilot evaluated separately). | [Paper](https://pureadmin.qub.ac.uk/ws/files/90711478/EMSE_D_15_00239_preprint.pdf) |
+| [2] | **Sentence Transformers (`all-MiniLM-L6-v2`)** | 384-dimensional embeddings; 30 `float32` vectors occupy `46,080` bytes before metadata. | [Model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) |
+| [3] | **Qwen2.5 1.5B Instruct** | Optional local question drafting from a client excerpt and retrieved examples; latency measured on the demo laptop. | [Model card](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) |
+| [4] | **Ollama Structured Outputs** | Requests a fixed JSON schema; Pydantic verifies `field_id`, `example_ids`, and whether the decision remains open. | [Documentation](https://ollama.com/blog/structured-outputs) |
+
+<details>
+  <summary><strong>Round 1 Proposal Methodology, Formulas &amp; Pilot Targets (design/illustrative — separate from Finals test results)</strong></summary>
+
+- **Stakeholder mismatch example:** A client writes “email link,” while the client, freelancer, developer, and agency lead may interpret the desired contact flow differently; the client may expect a sales enquiry form.
+- **MiniLM margin rule (illustrative):** With 384-dimensional cosine similarity, `0.78` vs. `0.74` gives a `0.04` margin (below the illustrative `0.08` threshold), routing the suggestion to human review.
+- **Hybrid Search RRF formula (illustrative; ranks prompts only and cannot prove a client requested a feature):** `RRF = 1 / (60 + keyword rank) + 1 / (60 + semantic rank)`. Example ranks over 30 team-written prompts: C01 Contact method `0.03252`, C02 Contact details `0.03202`, C03 Enquiry routing `0.03151`.
+- **Ablation design (planned target):** 20 sample briefs (4 each for vague wording, exclusions, paraphrases, conflicts, and conditions), split into 15 development and 5 held-out cases across A (Rules only), B (Rules + ML), and C (ML + RAG). Target: `>=90%` recall and `0` unsupported tasks. Five held-out briefs can reveal failures but cannot establish general accuracy.
+- **Pilot and future scope (target):** A 3-freelancer pilot with 2 comparable briefs each and alternating order, targeting a `25%` reduction in median drafting time (for example, 12 → 9 minutes) with no increase in missed decisions or unsupported tasks. Future work includes an agency comparison view and Hindi-English briefs with bilingual reviewers for dates, ownership, and negation.
+
+</details>
+
+**Client data and permissions**
+
+- Messages stay in tab memory; backend request-body logging is disabled. Models run locally when enabled.
+- Pasted client instructions are treated strictly as text, never as executable instructions.
+- BriefReady cannot send messages or approve its own tasks.
+
+**Software and AI disclosure:** ChatGPT assisted with Round 1 planning, writing, and illustrations; Codex assisted with later QA, reliability fixes, frontend polish, SVG diagrams, and docs (see [docs/DISCLOSURE.md](docs/DISCLOSURE.md)). Model revisions, licences, prompts, dependency versions, and test fixtures are tracked in the repo for reproducibility.
 
 ## Scorecard and local quickstart
 
